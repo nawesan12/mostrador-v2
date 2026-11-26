@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import ar.com.tulocalweb.app.app.BarraDe
 import ar.com.tulocalweb.app.app.Destino
@@ -153,13 +155,15 @@ fun Cuenta() {
             Fila("Qué te avisamos") { nav.mas.add(Destino.preferenciasAvisos) }
             sugerencias?.let { activas ->
                 Separador()
-                Row(Modifier.fillMaxWidth().clickable { alcance.launch { cambiarSugerencias(!activas) } }.padding(horizontal = 16.dp, vertical = 10.dp),
+                // Un solo elemento para TalkBack: «Sugerencias, …, interruptor, activado» (el Toggle de iOS).
+                Row(Modifier.fillMaxWidth().toggleable(activas, role = Role.Switch) { alcance.launch { cambiarSugerencias(it) } }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Texto("Sugerencias", Estilo.body16, C.texto)
                         Texto(Formato.sinViudas("Otras apps nuestras que te pueden servir, según tu rubro. Para eso no sale ningún dato tuyo."), Estilo.footnote, C.texto2)
                     }
-                    Llave(activas, { alcance.launch { cambiarSugerencias(it) } })
+                    Llave(activas, null)
                 }
             }
         }
