@@ -71,6 +71,9 @@
 	--shd:
 		inset 0 1px 0 #fff, 0 1px 2px rgba(58, 29, 18, 0.05), 0 10px 24px -14px rgba(58, 29, 18, 0.22);
 	--ok-tx: #2f8f63;
+	/* Lo que flota sobre las tarjetas (menús): un escalón más claro que --sf en oscuro, y su sombra. */
+	--sf-flot: #ffffff;
+	--sombra-menu: 0 24px 50px -16px rgba(42, 20, 12, 0.45), 0 0 0 1px var(--ln2);
 
 	/* Sombras */
 	--sombra-flotante: 0 24px 50px -16px rgba(42, 20, 12, 0.7);
@@ -115,6 +118,8 @@
 	--sh: 0 1px 2px rgba(0, 0, 0, 0.3);
 	--shd: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 14px 30px -16px rgba(0, 0, 0, 0.6);
 	--ok-tx: #7fd3a6;
+	--sf-flot: #3a2418;
+	--sombra-menu: 0 24px 50px -16px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--ln2);
 	color-scheme: dark;
 }
 

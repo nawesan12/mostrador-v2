@@ -209,10 +209,8 @@
 		min-width: 220px;
 		padding: 6px;
 		border-radius: 16px;
-		background: var(--sf);
-		box-shadow:
-			0 24px 50px -16px rgba(42, 20, 12, 0.45),
-			0 0 0 1px var(--ln2);
+		background: var(--sf-flot);
+		box-shadow: var(--sombra-menu);
 	}
 	.menu button {
 		display: block;
