@@ -197,8 +197,16 @@
 		place-items: center;
 		cursor: pointer;
 	}
-	.sug-x:hover {
-		background: var(--chip);
+	/* El fondo sólo con mouse: en el teléfono el :hover queda pegado después del toque y la cruz
+	   parecía un botón trabado al lado del menú. Con teclado, el anillo de foco. */
+	@media (hover: hover) {
+		.sug-x:hover {
+			background: var(--chip);
+		}
+	}
+	.sug-x:focus-visible {
+		outline: 2px solid var(--terracota);
+		outline-offset: -2px;
 	}
 	/* El menú abre hacia arriba: abajo están la barra de pestañas y Tincho. */
 	.menu {
@@ -227,9 +235,13 @@
 		text-align: left;
 		cursor: pointer;
 	}
-	.menu button:hover,
 	.menu button:focus-visible {
 		background: var(--chip);
+	}
+	@media (hover: hover) {
+		.menu button:hover {
+			background: var(--chip);
+		}
 	}
 	/* Desde 768 px, el banner 2:1 arriba y el texto abajo; la cruz junto al texto. */
 	@media (min-width: 768px) {
