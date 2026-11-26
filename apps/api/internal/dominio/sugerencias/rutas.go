@@ -38,22 +38,15 @@ func (s *Servicio) Rutas(mux *http.ServeMux) {
 			escribir(w, res)
 			return
 		}
-		e, err := Leer(r.Context(), s.Pool, id)
+		g, err := Mostrar(r.Context(), s.Pool, id, Sesion{Rol: ses.Rol, Mirada: ses.Mirada}, s.Activas, s.ahora())
 		if err != nil {
 			// Callar antes que romper el Inicio: sin sugerencia.
 			slog.Warn("sugerencias: no se pudo leer", "error", err)
-			escribir(w, res)
-			return
 		}
-		e.Rol, e.Mirada, e.ActivasEnv = ses.Rol, ses.Mirada, s.Activas
-		ahora := s.ahora()
-		if g := Elegir(e, ahora); g != nil {
+		if g != nil {
 			c := *g
 			c.Imagen, c.Banner = absoluta(s.Sitio, c.Imagen), absoluta(s.Sitio, c.Banner)
 			res.Sugerencia = &c
-			if err := Sumar(r.Context(), s.Pool, id, c.ID, 1, 0, ahora); err != nil {
-				slog.Warn("sugerencias: no se sumó la vista", "error", err)
-			}
 		}
 		escribir(w, res)
 	}))

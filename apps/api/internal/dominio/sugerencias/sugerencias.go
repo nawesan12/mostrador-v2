@@ -11,6 +11,7 @@ package sugerencias
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -86,7 +87,7 @@ type Estado struct {
 	Rubro      string
 	CreadaEn   time.Time
 	AltaLista  bool // terminó el onboarding
-	Productos  int
+	Productos  bool // tiene al menos un producto
 	Apagadas   bool
 	Demo       bool
 	Cerrada    bool
@@ -109,7 +110,7 @@ func Elegir(e Estado, ahora time.Time) *Sugerencia {
 		return nil
 	case e.Rol != "duenio" && e.Rol != "admin":
 		return nil
-	case !e.AltaLista, e.Productos == 0:
+	case !e.AltaLista, !e.Productos:
 		return nil
 	case ahora.Sub(e.CreadaEn) < DiasDeGracia*24*time.Hour:
 		return nil
@@ -145,42 +146,65 @@ func (s *Servicio) ahora() time.Time {
 	return time.Now()
 }
 
-// Leer el estado de la tienda (sin el rol ni la mirada, que salen de la sesión).
-func Leer(ctx context.Context, pool tx, tiendaID string) (Estado, error) {
-	var e Estado
-	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) (err error) {
-		e, err = leer(ctx, t, tiendaID)
-		return err
-	})
-	return e, err
-}
-
-// leer el estado dentro de una transacción ya abierta (EnTienda).
+// leer el estado dentro de una transacción ya abierta (EnTienda). Alcanza con saber si hay un
+// producto (EXISTS sobre el índice por tienda), no cuántos.
 func leer(ctx context.Context, t pgx.Tx, tiendaID string) (Estado, error) {
 	e := Estado{Cerradas: map[string]*time.Time{}}
-	err := func() error {
-		if err := t.QueryRow(ctx, `SELECT rubro, creada_en, onboarding_terminado_en IS NOT NULL, sugerencias_apagadas, demo,
-				cerrada_en IS NOT NULL, (SELECT count(*) FROM productos p WHERE p.tienda_id = t.id)
-			FROM tiendas t WHERE id = $1`, tiendaID).
-			Scan(&e.Rubro, &e.CreadaEn, &e.AltaLista, &e.Apagadas, &e.Demo, &e.Cerrada, &e.Productos); err != nil {
-			return err
+	if err := t.QueryRow(ctx, `SELECT rubro, creada_en, onboarding_terminado_en IS NOT NULL, sugerencias_apagadas, demo,
+			cerrada_en IS NOT NULL, EXISTS (SELECT 1 FROM productos p WHERE p.tienda_id = t.id)
+		FROM tiendas t WHERE id = $1`, tiendaID).
+		Scan(&e.Rubro, &e.CreadaEn, &e.AltaLista, &e.Apagadas, &e.Demo, &e.Cerrada, &e.Productos); err != nil {
+		return e, err
+	}
+	filas, err := t.Query(ctx, `SELECT marca, hasta FROM sugerencias_cerradas WHERE tienda_id = $1`, tiendaID)
+	if err != nil {
+		return e, err
+	}
+	defer filas.Close()
+	for filas.Next() {
+		var m string
+		var h *time.Time
+		if err := filas.Scan(&m, &h); err != nil {
+			return e, err
 		}
-		filas, err := t.Query(ctx, `SELECT marca, hasta FROM sugerencias_cerradas WHERE tienda_id = $1`, tiendaID)
+		e.Cerradas[m] = h
+	}
+	return e, filas.Err()
+}
+
+// Mostrar elige la sugerencia de la tienda y cuenta la vista (una vez por tienda y ventana), todo en
+// una sola transacción. Si contar falla, se muestra igual: la cuenta va en un savepoint aparte.
+func Mostrar(ctx context.Context, pool tx, tiendaID string, ses Sesion, activas bool, ahora time.Time) (*Sugerencia, error) {
+	if !activas || ses.Mirada {
+		return nil, nil
+	}
+	var g *Sugerencia
+	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
+		e, err := leer(ctx, t, tiendaID)
 		if err != nil {
 			return err
 		}
-		defer filas.Close()
-		for filas.Next() {
-			var m string
-			var h *time.Time
-			if err := filas.Scan(&m, &h); err != nil {
-				return err
-			}
-			e.Cerradas[m] = h
+		e.Rol, e.Mirada, e.ActivasEnv = ses.Rol, ses.Mirada, activas
+		if g = Elegir(e, ahora); g == nil {
+			return nil
 		}
-		return filas.Err()
-	}()
-	return e, err
+		sp, err := t.Begin(ctx)
+		if err == nil {
+			if err = contarUnaVez(ctx, sp, tiendaID, g.ID, false, ahora); err == nil {
+				err = sp.Commit(ctx)
+			} else {
+				_ = sp.Rollback(ctx)
+			}
+		}
+		if err != nil {
+			slog.Warn("sugerencias: no se sumó la vista", "error", err)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return g, nil
 }
 
 // ErrNoExiste: esa sugerencia no está en el catálogo.
@@ -275,14 +299,7 @@ var Zona = func() *time.Location {
 	return time.FixedZone("ART", -3*3600)
 }()
 
-// Sumar una vez mostrada o un clic al contador del día (sin tienda ni persona).
-func Sumar(ctx context.Context, pool tx, tiendaID, id string, mostradas, clics int, ahora time.Time) error {
-	if _, ok := porID(id); !ok {
-		return ErrNoExiste
-	}
-	return pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error { return sumar(ctx, t, id, mostradas, clics, ahora) })
-}
-
+// sumar una vez mostrada o un clic al contador del día (sin tienda ni persona).
 func sumar(ctx context.Context, t pgx.Tx, id string, mostradas, clics int, ahora time.Time) error {
 	dia := ahora.In(Zona).Format("2006-01-02")
 	_, err := t.Exec(ctx, `INSERT INTO app.sugerencias_metricas (dia, sugerencia_id, mostradas, clics) VALUES ($1, $2, $3, $4)

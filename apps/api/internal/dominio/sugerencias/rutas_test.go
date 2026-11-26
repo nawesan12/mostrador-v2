@@ -207,6 +207,10 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	if _, c := metricas(); c != 1 {
 		t.Fatalf("los clics en bucle sumaron: %d", c)
 	}
+	// La vista también cuenta una vez por tienda y día, por más que se recargó el Inicio muchas veces.
+	if m, _ := metricas(); m != 1 {
+		t.Fatalf("vistas: %d (se esperaba 1 por tienda y día)", m)
+	}
 	// Una que no está en el catálogo: 404.
 	if w := pedir("POST", "/v1/panel/sugerencia/otra/clic", ``); w.Code != 404 {
 		t.Fatalf("clic de una que no existe: %d", w.Code)

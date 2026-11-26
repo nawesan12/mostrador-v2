@@ -15,7 +15,7 @@ var ahora = time.Date(2026, 12, 1, 15, 0, 0, 0, time.UTC)
 // lista: una tienda de gastronomía de dos meses, con productos, el alta terminada y la dueña.
 func lista() Estado {
 	return Estado{Rol: "duenio", Rubro: "gastronomia", CreadaEn: ahora.AddDate(0, -2, 0), AltaLista: true,
-		Productos: 12, ActivasEnv: true, Cerradas: map[string]*time.Time{}}
+		Productos: true, ActivasEnv: true, Cerradas: map[string]*time.Time{}}
 }
 
 func TestReglas(t *testing.T) {
@@ -32,7 +32,7 @@ func TestReglas(t *testing.T) {
 		{"servicios no (TLW no sugiere Tengo Libre)", func(e *Estado) { e.Rubro = "servicios" }, false},
 		{"cuenta de 13 días no", func(e *Estado) { e.CreadaEn = ahora.AddDate(0, 0, -13) }, false},
 		{"cuenta de 14 días sí", func(e *Estado) { e.CreadaEn = ahora.AddDate(0, 0, -14) }, true},
-		{"cuenta vacía no", func(e *Estado) { e.Productos = 0 }, false},
+		{"cuenta vacía no", func(e *Estado) { e.Productos = false }, false},
 		{"alta sin terminar no", func(e *Estado) { e.AltaLista = false }, false},
 		{"cerrada hace 10 días no", func(e *Estado) { e.Cerradas["caigo"] = hace(20 * 24 * time.Hour) }, false},
 		{"cerrada que ya venció sí", func(e *Estado) { e.Cerradas["caigo"] = hace(-time.Hour) }, true},
