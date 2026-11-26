@@ -69,7 +69,7 @@ struct Cuenta: View {
                         Toggle(isOn: Binding(get: { activas }, set: { v in Task { await cambiarSugerencias(v) } })) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Sugerencias").estilo(.body16).foregroundStyle(C.texto)
-                                Text(Formato.sinViudas("Otras apps de Grupo Vimo que te pueden servir, según tu rubro. Para eso no sale ningún dato tuyo."))
+                                Text(Formato.sinViudas("Otras apps nuestras que te pueden servir, según tu rubro. Para eso no sale ningún dato tuyo."))
                                     .estilo(.footnote).foregroundStyle(C.texto2).fixedSize(horizontal: false, vertical: true)
                             }
                         }

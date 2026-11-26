@@ -547,8 +547,8 @@
 						<div class="opcion">
 							<span class="o-txt"
 								><span class="o-t">Sugerencias</span><span class="o-d"
-									>Otras apps de Grupo Vimo que te pueden servir, según tu rubro. Para eso no sale
-									ningún dato tuyo.</span
+									>Otras apps nuestras que te pueden servir, según tu rubro. Para eso no sale ningún
+									dato tuyo.</span
 								></span
 							>
 							<Interruptor

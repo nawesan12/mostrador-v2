@@ -157,7 +157,7 @@ fun Cuenta() {
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Texto("Sugerencias", Estilo.body16, C.texto)
-                        Texto("Otras apps de Grupo Vimo que te pueden servir, según tu rubro. Para eso no sale ningún dato tuyo.", Estilo.footnote, C.texto2)
+                        Texto(Formato.sinViudas("Otras apps nuestras que te pueden servir, según tu rubro. Para eso no sale ningún dato tuyo."), Estilo.footnote, C.texto2)
                     }
                     Llave(activas, { alcance.launch { cambiarSugerencias(it) } })
                 }

@@ -23,9 +23,11 @@ Plan: `~/Trabajo/vimo/planes/promos-cruzadas-produccion-corregido.md`. TLW sugie
   antes: publicada con las sugerencias apagadas explica algo que nadie ve y la fecha de vigencia queda falsa. Ese día,
   en `apps/web/src/lib/legales.ts` (privacidad): chips `Vigente desde el <día que se prenden>` y `Versión 2.10`, y en
   «4. Para qué los usamos», después del primer párrafo, este:
-  > Dentro del panel y de la app te podemos sugerir otras apps de Grupo Vimo según el rubro que cargaste. Para eso no
-  > sale ningún dato tuyo de esta app. Las apagás con el interruptor «Sugerencias»: en el panel, en Configuración ›
-  > Notificaciones; en la app, en Más › Perfil, seguridad y tema.
+  > Dentro del panel y de la app te podemos sugerir otras apps nuestras según el rubro que cargaste, como Caigo. Son del
+  > mismo responsable que Tu Local Web (las hacemos en Grupo Vimo): no es publicidad de terceros y para eso no sale
+  > ningún dato tuyo de esta app. Las apagás todas desde la misma sugerencia («Apagar las sugerencias») o con el
+  > interruptor «Sugerencias»: en el panel, en Configuración › Notificaciones; en la app, en Más › Perfil, seguridad
+  > y tema.
 
   Los nombres son los que se ven en los menús («Ajustes» no existe; en la app, «Cuenta» es el título de la pantalla,
   no la fila de Más). Si el interruptor cambia de lugar en el panel o en las apps, este párrafo cambia con él.
