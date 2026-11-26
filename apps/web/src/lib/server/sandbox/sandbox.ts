@@ -4640,12 +4640,11 @@ export class DatosSandbox implements Datos {
 	}
 	async cerrarSugerencia() {}
 	async clicSugerencia() {}
+	// Sin sugerencias, tampoco el interruptor: prometería algo que nunca aparece.
 	async sugerenciasActivas() {
-		return (await cambiosDe(this.db, this.sb.id, 'sugerencias')).get('activas') !== false;
+		return null;
 	}
-	async fijarSugerenciasActivas(activas: boolean) {
-		await guardarCambio(this.db, this.sb.id, 'sugerencias', 'activas', activas);
-	}
+	async fijarSugerenciasActivas() {}
 
 	private async ideasHechas() {
 		const c = await cambiosDe(this.db, this.sb.id, 'hornero');

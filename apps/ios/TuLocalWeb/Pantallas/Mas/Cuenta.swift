@@ -143,7 +143,8 @@ struct Cuenta: View {
         .buttonStyle(.plain)
     }
 
-    struct AjusteSugerencias: Codable { var activas: Bool }
+    /// null: a esta tienda no le toca ninguna sugerencia (función apagada, rol o rubro) y el renglón no se muestra.
+    struct AjusteSugerencias: Codable { var activas: Bool? }
 
     private func cambiarSugerencias(_ v: Bool) async {
         let antes = sugerencias

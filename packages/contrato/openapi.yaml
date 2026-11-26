@@ -616,17 +616,26 @@ paths:
   /v1/panel/sugerencias/ajuste:
     get:
       operationId: ajusteSugerencias
-      summary: El interruptor «Sugerencias» de Ajustes.
-      description: Prendido si no se apagó y queda alguna marca del catálogo sin un «Ya la uso».
+      summary: El interruptor «Sugerencias» de Configuración › Notificaciones (en la app, Cuenta).
+      description: >-
+        Prendido si no se apagó y queda alguna marca del catálogo sin un «Ya la uso». null (el renglón no se
+        muestra) con SUGERENCIAS_ACTIVAS=false, mirando como equipo, para quien no es dueña ni administración,
+        en la demo y para los rubros sin ninguna sugerencia.
       responses:
         '200':
-          description: Si están prendidas
+          description: Si están prendidas, o null si a esa tienda no le toca ninguna
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AjusteSugerencias' }
+              schema:
+                type: object
+                required: [activas]
+                properties:
+                  activas: { type: [boolean, 'null'] }
     put:
       operationId: fijarAjusteSugerencias
-      description: Pasar de apagado a prendido borra los cierres («30d» y «Ya la uso») de la tienda.
+      description: >-
+        Pasar de apagado a prendido borra los cierres («30d» y «Ya la uso») de la tienda. 409 en los mismos
+        casos en que GET responde null.
       requestBody:
         required: true
         content:
@@ -638,6 +647,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AjusteSugerencias' }
+        '409': { $ref: '#/components/responses/Problema' }
   /v1/panel/carritos/recordar:
     post:
       operationId: recordarCarritos

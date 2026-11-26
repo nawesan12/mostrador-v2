@@ -160,8 +160,9 @@ export interface Datos {
 	/** «Ocultar por 30 días» o «Ya la uso». */
 	cerrarSugerencia(id: string, hasta: '30d' | 'siempre'): Promise<void>;
 	clicSugerencia(id: string): Promise<void>;
-	/** El interruptor «Sugerencias» de Ajustes. */
-	sugerenciasActivas(): Promise<boolean>;
+	/** El interruptor «Sugerencias» de Configuración › Notificaciones, o null si a la tienda no le toca
+	 *  ninguna (función apagada, rol, rubro o demo): entonces el renglón no se muestra. */
+	sugerenciasActivas(): Promise<boolean | null>;
 	fijarSugerenciasActivas(activas: boolean): Promise<void>;
 	/** Manda el recordatorio a los carritos abandonados; devuelve cuántos mensajes salieron. */
 	recordarCarritos(): Promise<number>;

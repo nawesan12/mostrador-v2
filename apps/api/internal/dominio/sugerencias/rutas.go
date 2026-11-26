@@ -85,18 +85,41 @@ func (s *Servicio) Rutas(mux *http.ServeMux) {
 	type ajuste struct {
 		Activas *bool `json:"activas"`
 	}
+	// El interruptor existe sólo para quien puede ver la tarjeta: con SUGERENCIAS_ACTIVAS=false, para
+	// el equipo mirando la tienda, para quien no es dueña ni administración y para los rubros sin
+	// ninguna regla, GET responde {"activas": null} (las tres plataformas esconden el renglón) y PUT, 409.
+	sinAjuste := func(r *http.Request) bool {
+		ses, _ := cuentas.SesionDe(r)
+		return !s.Activas || ses.Mirada || (ses.Rol != "duenio" && ses.Rol != "admin")
+	}
 	mux.HandleFunc("GET /v1/panel/sugerencias/ajuste", con(func(w http.ResponseWriter, r *http.Request, id string) {
+		if sinAjuste(r) {
+			escribir(w, ajuste{})
+			return
+		}
 		v, err := Prendidas(r.Context(), s.Pool, id)
 		if err != nil {
 			problema.Escribir(w, problema.Interno())
 			return
 		}
-		escribir(w, ajuste{Activas: &v})
+		escribir(w, ajuste{Activas: v})
 	}))
 	mux.HandleFunc("PUT /v1/panel/sugerencias/ajuste", con(func(w http.ResponseWriter, r *http.Request, id string) {
 		var b ajuste
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&b) != nil || b.Activas == nil {
 			problema.Escribir(w, problema.Invalido("Falta si van prendidas."))
+			return
+		}
+		sinSugerencias := problema.Conflicto("sin_sugerencias", "Esta tienda no tiene sugerencias.")
+		if sinAjuste(r) {
+			problema.Escribir(w, sinSugerencias)
+			return
+		}
+		if v, err := Prendidas(r.Context(), s.Pool, id); err != nil {
+			problema.Escribir(w, problema.Interno())
+			return
+		} else if v == nil {
+			problema.Escribir(w, sinSugerencias)
 			return
 		}
 		if err := Prender(r.Context(), s.Pool, id, *b.Activas); err != nil {

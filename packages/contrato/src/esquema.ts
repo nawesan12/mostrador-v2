@@ -735,11 +735,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * El interruptor «Sugerencias» de Ajustes.
-         * @description Prendido si no se apagó y queda alguna marca del catálogo sin un «Ya la uso».
+         * El interruptor «Sugerencias» de Configuración › Notificaciones (en la app, Cuenta).
+         * @description Prendido si no se apagó y queda alguna marca del catálogo sin un «Ya la uso». null (el renglón no se muestra) con SUGERENCIAS_ACTIVAS=false, mirando como equipo, para quien no es dueña ni administración, en la demo y para los rubros sin ninguna sugerencia.
          */
         get: operations["ajusteSugerencias"];
-        /** @description Pasar de apagado a prendido borra los cierres («30d» y «Ya la uso») de la tienda. */
+        /** @description Pasar de apagado a prendido borra los cierres («30d» y «Ya la uso») de la tienda. 409 en los mismos casos en que GET responde null. */
         put: operations["fijarAjusteSugerencias"];
         post?: never;
         delete?: never;
@@ -8134,13 +8134,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Si están prendidas */
+            /** @description Si están prendidas, o null si a esa tienda no le toca ninguna */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AjusteSugerencias"];
+                    "application/json": {
+                        activas: boolean | null;
+                    };
                 };
             };
         };
@@ -8167,6 +8169,7 @@ export interface operations {
                     "application/json": components["schemas"]["AjusteSugerencias"];
                 };
             };
+            409: components["responses"]["Problema"];
         };
     };
     recordarCarritos: {

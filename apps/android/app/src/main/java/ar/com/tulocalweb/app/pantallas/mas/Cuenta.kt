@@ -45,8 +45,9 @@ import kotlinx.serialization.Serializable
 
 // Clon de Pantallas/Mas/Cuenta.swift.
 
+/** null: a esta tienda no le toca ninguna sugerencia (función apagada, rol o rubro) y el renglón no se muestra. */
 @Serializable
-data class AjusteSugerencias(val activas: Boolean)
+data class AjusteSugerencias(val activas: Boolean? = null)
 
 /** 11h · Cuenta: la persona, seguridad (la huella, contraseña, cerrar otras sesiones), tema (Claro / Oscuro / Sistema),
  *  avisos y ayuda. */

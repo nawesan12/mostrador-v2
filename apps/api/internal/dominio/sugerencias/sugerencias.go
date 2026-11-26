@@ -266,11 +266,27 @@ func prendidas(ctx context.Context, t pgx.Tx, tiendaID string) (bool, error) {
 	return v, err
 }
 
-// Prendidas dice si el interruptor «Sugerencias» de Ajustes está prendido.
-func Prendidas(ctx context.Context, pool tx, tiendaID string) (bool, error) {
-	var v bool
-	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) (err error) {
-		v, err = prendidas(ctx, t, tiendaID)
+// Aplica dice si alguna regla le sugiere algo a ese rubro: si no, el interruptor no se muestra.
+func Aplica(rubro string) bool {
+	return slices.ContainsFunc(Reglas, func(r Regla) bool { return slices.Contains(r.Rubros, rubro) })
+}
+
+// Prendidas dice si el interruptor «Sugerencias» está prendido, o nil si a esa tienda no le toca
+// ninguna (su rubro no está en Reglas, o es la demo): así no se muestra un interruptor que promete
+// algo que nunca aparece.
+func Prendidas(ctx context.Context, pool tx, tiendaID string) (*bool, error) {
+	var v *bool
+	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
+		var rubro string
+		var demo bool
+		if err := t.QueryRow(ctx, `SELECT rubro, demo FROM tiendas WHERE id = $1`, tiendaID).Scan(&rubro, &demo); err != nil {
+			return err
+		}
+		if demo || !Aplica(rubro) {
+			return nil
+		}
+		p, err := prendidas(ctx, t, tiendaID)
+		v = &p
 		return err
 	})
 	return v, err

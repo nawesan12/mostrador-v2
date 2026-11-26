@@ -226,6 +226,17 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	if ver() != nil {
 		t.Fatal("un empleado la ve")
 	}
+	// …ni ve el interruptor (null) ni lo puede cambiar.
+	sinInterruptor := func(caso string) {
+		t.Helper()
+		if w := pedir("GET", "/v1/panel/sugerencias/ajuste", ""); w.Code != 200 || !strings.Contains(w.Body.String(), `"activas":null`) {
+			t.Fatalf("%s: el interruptor se ve: %d %s", caso, w.Code, w.Body)
+		}
+		if w := pedir("PUT", "/v1/panel/sugerencias/ajuste", `{"activas":false}`); w.Code != 409 {
+			t.Fatalf("%s: el PUT del interruptor respondió %d", caso, w.Code)
+		}
+	}
+	sinInterruptor("rol ventas")
 	sql(`UPDATE auth.membresias SET rol = 'admin' WHERE tienda_id = $1`, id)
 	if ver() == nil {
 		t.Fatal("administración no la ve")
@@ -236,6 +247,7 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	if ver() != nil {
 		t.Fatal("apagadas en el servidor y se ve")
 	}
+	sinInterruptor("SUGERENCIAS_ACTIVAS=false")
 	sql(`DELETE FROM auth.intentos WHERE clave LIKE 'sugerencia:%'`)
 	_, antes := metricas()
 	clic()
@@ -245,6 +257,7 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	s.Activas = true
 	// Moda no la ve: su clic no suma.
 	sql(`UPDATE tiendas SET rubro = 'moda' WHERE id = $1`, id)
+	sinInterruptor("rubro moda")
 	clic()
 	if _, c := metricas(); c != antes {
 		t.Fatal("una tienda de moda sumó un clic de una sugerencia que no ve")
