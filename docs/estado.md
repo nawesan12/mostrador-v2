@@ -1,6 +1,20 @@
 # Estado del trabajo
 
-Última actualización: 6/11/2026. Plan completo: `~/.claude/plans/claude-vamos-con-algo-encapsulated-alpaca.md`.
+Última actualización: 25/11/2026. Plan completo: `~/.claude/plans/claude-vamos-con-algo-encapsulated-alpaca.md`.
+
+## 25/11/2026: sugerencias de la casa, fase 1 (rama sugerencias, sin desplegar, migración 00099)
+
+Plan: `~/Trabajo/vimo/planes/promos-cruzadas-produccion-corregido.md`. TLW sugiere sólo Caigo para lugares, a tiendas
+`gastronomia` o `bebidas`, con el sello «De Grupo Vimo». Lámina y capturas: `docs/laminas/sugerencia.*`.
+- **API** (`internal/dominio/sugerencias`): `GET /v1/panel/sugerencia` (siempre 200, null para empleados, la mirada del
+  equipo, demo, cuenta < 14 días, sin productos, alta sin terminar, cerrada o apagada), `POST …/{id}/cerrar` (30d |
+  siempre), `POST …/{id}/clic`, `GET|PUT /v1/panel/sugerencias/ajuste`. Catálogo con lista blanca de marcas y dominios.
+  `SUGERENCIAS_ACTIVAS=true` en `api.conf` las prende; por defecto apagadas.
+- **Web:** `TarjetaSugerencia.svelte` debajo de «Para hacer»; imágenes en `/sugerencias/<archivo>-vN.jpg` (un año de
+  caché: si cambia la foto, cambia el nombre en `src/lib/sugerencias/` y en el catálogo). Interruptor en
+  Configuración › Notificaciones. Privacidad v2.10 (actualizar «Vigente desde» al día que se prenda).
+- **Apps:** `TarjetaSugerencia.swift`/`.kt` en el Inicio y «Sugerencias» en Cuenta. Sin compilar Android todavía.
+- Pendiente aparte: `TestCuponesCrearPausarDuplicarYMinimo` ya fallaba en main.
 
 ## 19/11/2026: planes y precios nuevos DESPLEGADOS (API, web y worker 52b4455a, migraciones 00096–00098; iOS build 2611191834; Android 150)
 
