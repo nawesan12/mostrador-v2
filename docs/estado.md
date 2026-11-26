@@ -38,10 +38,15 @@ Plan: `~/Trabajo/vimo/planes/promos-cruzadas-produccion-corregido.md`. TLW sugie
   del interruptor, imagen con tope de 10 s) y «Sugerencias» en Cuenta › Avisos. Sin compilar Android todavía.
 - **Menú de la cruz (web, iOS, Android):** «Ocultar por 30 días», «No mostrarla más» (esa marca) y «Apagar las
   sugerencias» (todas, el retiro del art. 27 desde la misma comunicación).
-- **Antes de prender `SUGERENCIAS_ACTIVAS`, pendiente de Nahuel:** aprobar la lámina con los textos finales (paso 1 del
-  plan), en especial el sello «De Grupo Vimo» (el plan advierte que el dueño no conoce a Grupo Vimo y propone
-  «Recomendado» o «De los que hacemos Tu Local Web»). Anotar acá su respuesta; si elige otro, cambia `Sello` en el
-  catálogo (`sugerencias.go`) y la lámina, y la web y las apps lo toman solas.
+- **Lámina aprobada por Nahuel el 26/11/2026** («sí, están buenas»), con el sello «De Grupo Vimo» y los textos
+  finales. Integrada a main y desplegada apagada ese día.
+- **Rubros (26/11/2026):** del lado de Tengo Libre → TLW se sacó `salud` (lista explícita `RubrosTLW` en su
+  `reglas.go`); acá TLW → Caigo sigue sólo para `gastronomia` y `bebidas`.
+- **Requisitos para prender `SUGERENCIAS_ACTIVAS`** (ninguno está hecho):
+  - Declarar ante la AAIP la finalidad de publicidad propia con derecho de retiro (art. 27 de la Ley 25.326) en el
+    expediente de la base de TLW (y de Tengo Libre), y corregir `legales/aaip/pendientes.md`. La confirma Nahuel.
+  - Una landing de Caigo para dueños sin cuenta: hoy `lugares.caigo.com.ar` cae en ingresar, y el CTA lleva ahí.
+  - Publicar la Privacidad v2.10 en el mismo deploy, con la fecha real de «Vigente desde» (el día que se prende).
 - Pendiente aparte: `TestCuponesCrearPausarDuplicarYMinimo` ya fallaba en main.
 
 ## 19/11/2026: planes y precios nuevos DESPLEGADOS (API, web y worker 52b4455a, migraciones 00096–00098; iOS build 2611191834; Android 150)
