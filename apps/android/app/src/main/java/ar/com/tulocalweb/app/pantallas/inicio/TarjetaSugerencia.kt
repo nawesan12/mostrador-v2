@@ -40,6 +40,9 @@ import java.net.URL
  *  Inicio la pide después del tablero y trae la imagen antes: si no hay sugerencia, si falla o si la imagen no baja, no
  *  se dibuja nada. La cruz abre «Ocultar por 30 días» y «Ya la uso / No me interesa»; al elegir se va en el acto y el
  *  POST sale atrás. */
+/** La sugerencia con su imagen ya bajada: lo que guarda el Inicio (SugerenciaLista en iOS). */
+data class SugerenciaLista(val sugerencia: Sugerencia, val imagen: ImageBitmap)
+
 @Composable
 fun TarjetaSugerencia(sugerencia: Sugerencia, imagen: ImageBitmap, paleta: PaletaTienda, cerrar: (hasta: String) -> Unit) {
     val estado = LocalEstado.current

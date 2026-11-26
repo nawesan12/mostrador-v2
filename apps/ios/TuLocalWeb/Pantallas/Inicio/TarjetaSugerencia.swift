@@ -6,6 +6,15 @@ import UIKit
 /// las apps viejas no llaman. Inicio la pide después del tablero (sin async let) y trae la imagen antes:
 /// si no hay sugerencia, si falla o si la imagen no baja, no se dibuja nada. La cruz abre «Ocultar por
 /// 30 días» y «Ya la uso / No me interesa»; al elegir se va en el acto y el POST sale atrás.
+/// La sugerencia con su imagen ya bajada: lo que guarda el Inicio (un struct, no una tupla en @State).
+/// Dos son iguales si son la misma sugerencia; la imagen no se compara.
+struct SugerenciaLista: Equatable {
+    let sugerencia: Sugerencia
+    let imagen: UIImage
+
+    static func == (a: SugerenciaLista, b: SugerenciaLista) -> Bool { a.sugerencia == b.sugerencia }
+}
+
 struct TarjetaSugerencia: View {
     var sugerencia: Sugerencia
     var imagen: UIImage

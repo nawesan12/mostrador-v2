@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
@@ -72,7 +71,7 @@ fun Inicio() {
     var editarMeta by remember { mutableStateOf(false) }
     var ideasOcultas by remember { mutableStateOf(setOf<String>()) }
     // La sugerencia de la casa con su imagen ya bajada (null: no se dibuja nada).
-    var sugerencia by remember { mutableStateOf<Pair<Sugerencia, ImageBitmap>?>(null) }
+    var sugerencia by remember { mutableStateOf<SugerenciaLista?>(null) }
     // El color de la última carga («#RRGGBB|#RRGGBB»), para que el esqueleto ya salga con el de la tienda.
     var colores by remember { mutableStateOf(Preferencias.texto("inicio.colores") ?: "") }
     val se = ancho <= 375f
@@ -103,7 +102,7 @@ fun Inicio() {
     suspend fun cargarSugerencia() {
         val s = if (estado.puede("tienda")) runCatching { estado.api.opcional<RespuestaSugerencia>("/v1/panel/sugerencia") }.getOrNull()?.sugerencia else null
         val imagen = s?.let { bajarImagenSugerencia(it.imagen) }
-        sugerencia = if (s != null && imagen != null) s to imagen else null
+        sugerencia = if (s != null && imagen != null) SugerenciaLista(s, imagen) else null
     }
 
     fun cerrarSugerencia(s: Sugerencia, hasta: String) {
@@ -168,7 +167,7 @@ fun Inicio() {
 
 @Composable
 private fun Contenido(t: Tablero, periodo: String, masViejo: Instant?, paleta: PaletaTienda, ocultas: Set<String>, ocultar: (String) -> Unit, editarMeta: () -> Unit,
-                      sugerencia: Pair<Sugerencia, ImageBitmap>?, cerrarSugerencia: (Sugerencia, String) -> Unit) {
+                      sugerencia: SugerenciaLista?, cerrarSugerencia: (Sugerencia, String) -> Unit) {
     val estado = LocalEstado.current
     val cero = Vidriera.enCero(t)
     if (!cero) ideaPrincipal(t, ocultas, ocultar)?.let { TarjetaTincho(it, paleta, Modifier.subir(28.dp).padding(horizontal = 16.dp)) }
@@ -180,7 +179,7 @@ private fun Contenido(t: Tablero, periodo: String, masViejo: Instant?, paleta: P
             AccionesInicio(t, paleta)
         }
         ParaHacerHoy(t, masViejo, paleta, cero)
-        sugerencia?.let { (s, imagen) -> TarjetaSugerencia(s, imagen, paleta) { hasta -> cerrarSugerencia(s, hasta) } }
+        sugerencia?.let { l -> TarjetaSugerencia(l.sugerencia, l.imagen, paleta) { hasta -> cerrarSugerencia(l.sugerencia, hasta) } }
         DeUnVistazo(t, periodo, paleta, editarMeta)
         if (t.ultimosPedidos.isNotEmpty()) UltimosPedidos(t, paleta)
         if (t.masVendidos.isNotEmpty()) LoMasVendido(t)

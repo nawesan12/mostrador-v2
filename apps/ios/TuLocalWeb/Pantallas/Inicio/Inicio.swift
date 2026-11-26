@@ -18,7 +18,7 @@ struct Inicio: View {
     @State private var ideasOcultas: Set<String> = []
     @State private var plegada = false
     /// La sugerencia de la casa con su imagen ya bajada (nil: no se dibuja nada).
-    @State private var sugerencia: (Sugerencia, UIImage)?
+    @State private var sugerencia: SugerenciaLista?
     /// El color de la última carga («#RRGGBB|#RRGGBB»), para que el esqueleto ya salga con el de la tienda.
     @AppStorage("inicio.colores") private var colores = ""
 
@@ -90,7 +90,7 @@ struct Inicio: View {
             }
             ParaHacerHoy(tablero: t, masViejo: masViejo, paleta: p, cero: cero)
             if let sug = sugerencia {
-                TarjetaSugerencia(sugerencia: sug.0, imagen: sug.1, paleta: p) { hasta in cerrarSugerencia(sug.0, hasta) }
+                TarjetaSugerencia(sugerencia: sug.sugerencia, imagen: sug.imagen, paleta: p) { hasta in cerrarSugerencia(sug.sugerencia, hasta) }
                     .transition(.opacity)
             }
             DeUnVistazo(tablero: t, periodo: periodo, paleta: p) { editarMeta = true }
@@ -191,7 +191,7 @@ struct Inicio: View {
             sugerencia = nil
             return
         }
-        sugerencia = (s, imagen)
+        sugerencia = SugerenciaLista(sugerencia: s, imagen: imagen)
     }
 
     private func cerrarSugerencia(_ s: Sugerencia, _ hasta: String) {
