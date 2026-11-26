@@ -47,7 +47,9 @@ import ar.com.tulocalweb.app.nucleo.Preferencias
 import ar.com.tulocalweb.app.nucleo.RespuestaSugerencia
 import ar.com.tulocalweb.app.nucleo.Sugerencia
 import ar.com.tulocalweb.app.nucleo.Tablero
+import ar.com.tulocalweb.app.pantallas.mas.AjusteSugerencias
 import ar.com.tulocalweb.app.nucleo.errorDe
+import ar.com.tulocalweb.app.nucleo.intentar
 import ar.com.tulocalweb.app.nucleo.opcional
 import ar.com.tulocalweb.app.tema.*
 import kotlinx.serialization.Serializable
@@ -117,6 +119,19 @@ fun Inicio() {
         estado.tarea { runCatching { estado.api.hacer("POST", "/v1/panel/sugerencia/${s.id}/cerrar", Cuerpo(hasta)) } }
     }
 
+    // Todas, como el interruptor de Cuenta. Si no se guarda, la tarjeta vuelve.
+    fun apagarSugerencias(l: SugerenciaLista) {
+        sugerencia = null
+        estado.tarea {
+            if (intentar { estado.api.hacer("PUT", "/v1/panel/sugerencias/ajuste", AjusteSugerencias(false)) }) {
+                estado.avisar("Sugerencias apagadas. Las prendés de nuevo en Más › Perfil, seguridad y tema")
+            } else {
+                sugerencia = l
+                estado.avisar("No pudimos apagar las sugerencias", ok = false)
+            }
+        }
+    }
+
     suspend fun cargar() {
         try {
             val r: Tablero = estado.api.get("/v1/panel/tablero", listOf("periodo" to periodo))
@@ -151,7 +166,7 @@ fun Inicio() {
                     Carga.cargando -> EsqueletoInicio(paleta)
                     is Carga.error -> Box(Modifier.padding(top = 30.dp).margenPantalla()) { EstadoError("cómo viene el día", c.e) { estado.tarea { cargar() } } }
                     is Carga.listo -> Contenido(c.v, periodo, masViejo, paleta, ideasOcultas, { ideasOcultas = ideasOcultas + it }, { editarMeta = true },
-                        sugerencia, { s, h -> cerrarSugerencia(s, h) })
+                        sugerencia, { s, h -> cerrarSugerencia(s, h) }, { apagarSugerencias(it) })
                 }
             }
         }
@@ -172,7 +187,7 @@ fun Inicio() {
 
 @Composable
 private fun Contenido(t: Tablero, periodo: String, masViejo: Instant?, paleta: PaletaTienda, ocultas: Set<String>, ocultar: (String) -> Unit, editarMeta: () -> Unit,
-                      sugerencia: SugerenciaLista?, cerrarSugerencia: (Sugerencia, String) -> Unit) {
+                      sugerencia: SugerenciaLista?, cerrarSugerencia: (Sugerencia, String) -> Unit, apagarSugerencias: (SugerenciaLista) -> Unit) {
     val estado = LocalEstado.current
     val cero = Vidriera.enCero(t)
     if (!cero) ideaPrincipal(t, ocultas, ocultar)?.let { TarjetaTincho(it, paleta, Modifier.subir(28.dp).padding(horizontal = 16.dp)) }
@@ -184,7 +199,7 @@ private fun Contenido(t: Tablero, periodo: String, masViejo: Instant?, paleta: P
             AccionesInicio(t, paleta)
         }
         ParaHacerHoy(t, masViejo, paleta, cero)
-        sugerencia?.let { l -> TarjetaSugerencia(l.sugerencia, l.imagen, paleta) { hasta -> cerrarSugerencia(l.sugerencia, hasta) } }
+        sugerencia?.let { l -> TarjetaSugerencia(l.sugerencia, l.imagen, paleta, { hasta -> cerrarSugerencia(l.sugerencia, hasta) }, { apagarSugerencias(l) }) }
         DeUnVistazo(t, periodo, paleta, editarMeta)
         if (t.ultimosPedidos.isNotEmpty()) UltimosPedidos(t, paleta)
         if (t.masVendidos.isNotEmpty()) LoMasVendido(t)

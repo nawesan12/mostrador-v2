@@ -157,7 +157,7 @@ export interface Datos {
 	ocultarAviso(aviso: 'certificado'): Promise<void>;
 	/** La sugerencia de la casa del Inicio (otra app de Grupo Vimo), o null. En la demo, siempre null. */
 	sugerencia(): Promise<Sugerencia | null>;
-	/** «Ocultar por 30 días» o «Ya la uso». */
+	/** «Ocultar por 30 días» (30d) o «No mostrarla más» (siempre). */
 	cerrarSugerencia(id: string, hasta: '30d' | 'siempre'): Promise<void>;
 	clicSugerencia(id: string): Promise<void>;
 	/** La tarjeta quedó dibujada (la imagen cargó): suma una vista, una por tienda y día. */

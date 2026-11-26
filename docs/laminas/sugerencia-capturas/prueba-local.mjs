@@ -1,7 +1,8 @@
 import { chromium } from '/Users/nahuelsantillan/Trabajo/vimo/mostrador-v2/node_modules/playwright/index.mjs';
 import { execFileSync } from 'node:child_process';
-const API = 'http://127.0.0.1:4011', WEB = 'http://localhost:4175', CAP = process.argv[2];
-const sql = (q) => execFileSync('docker', ['exec', 'tlw-sugerencias-pg', 'psql', '-U', 'mostrador', '-d', 'mostrador_dev', '-tAc', q]).toString().trim();
+const API = process.env.API ?? 'http://127.0.0.1:4011', WEB = process.env.WEB ?? 'http://localhost:4175', CAP = process.argv[2];
+const PG = process.env.PG ?? 'tlw-sugerencias-pg';
+const sql = (q) => execFileSync('docker', ['exec', PG, 'psql', '-U', 'mostrador', '-d', 'mostrador_dev', '-tAc', q]).toString().trim();
 const r = () => Math.floor(Math.random() * 250) + 1;
 async function api(m, ruta, cuerpo, token) {
   const res = await fetch(API + ruta, { method: m, headers: { 'content-type': 'application/json', 'x-mostrador-bff': 'clave-bff-e2e', 'x-cliente-ip': `10.${r()}.${r()}.${r()}`, ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
@@ -68,6 +69,7 @@ for (const tema of ['light', 'dark']) {
   await nueva.close().catch(() => {});
   await p.waitForTimeout(800);
   ok(Number(sql(`SELECT coalesce(sum(clics),0) FROM app.sugerencias_metricas`)) === antes + 1, 'el clic suma en las métricas');
+  ok(Number(sql(`SELECT coalesce(sum(mostradas),0) FROM app.sugerencias_metricas`)) >= 1, 'la vista se cuenta al dibujarse');
   // Ocultar 30 días: desaparece en el acto y no vuelve al recargar.
   await tarjeta(p).getByRole('button', { name: 'Ocultar sugerencia' }).click();
   await p.getByRole('menuitem', { name: 'Ocultar por 30 días' }).click();
@@ -80,12 +82,20 @@ for (const tema of ['light', 'dark']) {
   sql(`UPDATE sugerencias_cerradas SET hasta = now() - interval '1 day' WHERE tienda_id='${gastro.id}'`);
   await p.reload(); await p.waitForLoadState('networkidle'); await tarjeta(p).waitFor({ timeout: 8000 }).catch(() => {});
   ok(await tarjeta(p).isVisible(), 'vuelve pasados los 30 días');
-  // Ya la uso.
+  // No mostrarla más (antes «Ya la uso»).
   await tarjeta(p).getByRole('button', { name: 'Ocultar sugerencia' }).click();
-  await p.getByRole('menuitem', { name: /Ya la uso/ }).click();
+  await p.getByRole('menuitem', { name: /No mostrarla más/ }).click();
   await p.waitForTimeout(500);
   ok(sql(`SELECT hasta IS NULL FROM sugerencias_cerradas WHERE tienda_id='${gastro.id}'`) === 't', '«Ya la uso» queda para siempre');
   sql(`DELETE FROM sugerencias_cerradas WHERE tienda_id='${gastro.id}'`);
+  // Apagar las sugerencias desde la tarjeta: todas, igual que el interruptor.
+  await p.reload(); await p.waitForLoadState('networkidle'); await tarjeta(p).waitFor({ timeout: 8000 }).catch(() => {});
+  await tarjeta(p).getByRole('button', { name: 'Ocultar sugerencia' }).click();
+  await p.getByRole('menuitem', { name: 'Apagar las sugerencias' }).click();
+  ok(!(await p.locator('.sug').count()), 'se va en el acto al apagarlas');
+  await p.waitForTimeout(800);
+  ok(sql(`SELECT sugerencias_apagadas FROM tiendas WHERE id='${gastro.id}'`) === 't', 'apagarlas desde la tarjeta apaga el interruptor');
+  sql(`UPDATE tiendas SET sugerencias_apagadas=false WHERE id='${gastro.id}'`);
   // Interruptor de Configuración.
   await p.goto('/panel/configuracion?tab=avisos'); await p.waitForLoadState('networkidle');
   const sw = p.getByRole('switch', { name: 'Sugerencias' });
@@ -129,6 +139,9 @@ for (const tema of ['light', 'dark']) {
   const p = await panel(moda.email, 'light');
   await p.waitForTimeout(1500);
   ok(!(await p.locator('.sug').count()), 'moda no la ve');
+  await p.goto('/panel/configuracion?tab=avisos'); await p.waitForLoadState('networkidle');
+  ok(!(await p.getByRole('switch', { name: 'Sugerencias' }).count()), 'moda no ve el interruptor');
+  await p.screenshot({ path: `${CAP}/moda-configuracion-avisos-375-light.png` });
   await p.context().close();
 }
 // /empezar con utm no suma clic de partner (destino de TLW; acá sólo se verifica que el ref no viaja).
