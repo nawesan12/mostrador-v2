@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ar.com.tulocalweb.app.app.LocalEstado
+import ar.com.tulocalweb.app.nucleo.Formato
 import ar.com.tulocalweb.app.nucleo.Sugerencia
 import ar.com.tulocalweb.app.nucleo.abrirEnNavegador
 import ar.com.tulocalweb.app.nucleo.intentar
@@ -73,7 +74,8 @@ fun TarjetaSugerencia(sugerencia: Sugerencia, imagen: ImageBitmap, paleta: Palet
                 .border(1.dp, C.linea, forma), contentScale = ContentScale.Crop)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Texto(sugerencia.sello, Estilo.footnoteFuerte, C.texto2)
-                Texto(sugerencia.titulo, Estilo(15f, Peso.semibold), C.texto)
+                // Como iOS y la web (text-wrap: balance): «Sumá gente nueva / con tus eventos», sin viudas.
+                Texto(Formato.sinViudas(sugerencia.titulo), Estilo(15f, Peso.semibold), C.texto)
                 // La flecha es un dibujo: TalkBack lee sólo el texto (como el ícono de la web).
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Texto(sugerencia.cta, Estilo(14f, Peso.bold), paleta.tinta)
