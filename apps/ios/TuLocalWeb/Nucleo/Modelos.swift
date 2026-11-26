@@ -95,6 +95,24 @@ struct Comparado: Codable, Equatable {
     }
 }
 
+/// Una sugerencia de la casa (/v1/panel/sugerencia): otra app de Grupo Vimo. Los textos vienen del
+/// servidor; si el campo falta o llega null, no se muestra nada.
+struct Sugerencia: Codable, Equatable, Identifiable {
+    var id: String
+    var marca: String
+    var sello: String
+    var titulo: String
+    var cta: String
+    var url: String
+    var imagen: String
+    var banner: String?
+    var color: String?
+}
+
+struct RespuestaSugerencia: Codable {
+    var sugerencia: Sugerencia?
+}
+
 struct Tablero: Codable {
     struct Serie: Codable { var actual: [Double]; var anterior: [Double] }
     struct Kpis: Codable {

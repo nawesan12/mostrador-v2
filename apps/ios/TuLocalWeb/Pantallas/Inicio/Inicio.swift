@@ -17,6 +17,8 @@ struct Inicio: View {
     @State private var editarMeta = false
     @State private var ideasOcultas: Set<String> = []
     @State private var plegada = false
+    /// La sugerencia de la casa con su imagen ya bajada (nil: no se dibuja nada).
+    @State private var sugerencia: (Sugerencia, UIImage)?
     /// El color de la última carga («#RRGGBB|#RRGGBB»), para que el esqueleto ya salga con el de la tienda.
     @AppStorage("inicio.colores") private var colores = ""
 
@@ -87,6 +89,10 @@ struct Inicio: View {
                 AccionesInicio(tablero: t, paleta: p)
             }
             ParaHacerHoy(tablero: t, masViejo: masViejo, paleta: p, cero: cero)
+            if let sug = sugerencia {
+                TarjetaSugerencia(sugerencia: sug.0, imagen: sug.1, paleta: p) { hasta in cerrarSugerencia(sug.0, hasta) }
+                    .transition(.opacity)
+            }
             DeUnVistazo(tablero: t, periodo: periodo, paleta: p) { editarMeta = true }
             if !t.ultimosPedidos.isEmpty { UltimosPedidos(tablero: t, paleta: p) }
             if !t.masVendidos.isEmpty { LoMasVendido(tablero: t) }
@@ -172,6 +178,28 @@ struct Inicio: View {
         } catch {}
     }
 
+    // MARK: Sugerencia de la casa
+
+    /// Uno detrás del otro (nada de async let: cierra la app en Release). Cualquier falla: sin tarjeta.
+    private func cargarSugerencia() async {
+        guard estado.puede("tienda"),
+              let r: RespuestaSugerencia = try? await estado.api.get("/v1/panel/sugerencia"),
+              let s = r.sugerencia, let u = URL(string: s.imagen),
+              let bajada = try? await URLSession.shared.data(from: u),
+              let imagen = UIImage(data: bajada.0)
+        else {
+            sugerencia = nil
+            return
+        }
+        sugerencia = (s, imagen)
+    }
+
+    private func cerrarSugerencia(_ s: Sugerencia, _ hasta: String) {
+        withAnimation(Mov.toque) { sugerencia = nil }
+        struct Cuerpo: Encodable { var hasta: String }
+        Task { try? await estado.api.hacer("POST", "/v1/panel/sugerencia/\(s.id)/cerrar", Cuerpo(hasta: hasta)) }
+    }
+
     // MARK: Datos
 
     private func cargar() async {
@@ -189,6 +217,7 @@ struct Inicio: View {
             }
             struct SinLeer: Decodable { var sinLeer: Int }
             if let s: SinLeer = try? await estado.api.get("/v1/panel/notificaciones/sin-leer") { sinLeer = s.sinLeer }
+            await cargarSugerencia()
         } catch is CancellationError {
         } catch let e as ErrorApi {
             if e.sinConexion, let (t, _) = Guardado.leer(Tablero.self, clave: "tablero-\(periodo)") {

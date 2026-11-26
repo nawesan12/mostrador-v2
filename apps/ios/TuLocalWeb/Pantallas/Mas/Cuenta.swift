@@ -15,6 +15,8 @@ struct Cuenta: View {
     @State private var dosPasos: EstadoDosPasos?
     @State private var verDosPasos = false
     @State private var borrar = false
+    /// El interruptor «Sugerencias» (nil: todavía no se leyó, o no es dueña ni administración).
+    @State private var sugerencias: Bool?
 
     var body: some View {
         ScrollView {
@@ -62,6 +64,17 @@ struct Cuenta: View {
                     }
                     Separador()
                     fila("Qué te avisamos") { nav.mas.append(.preferenciasAvisos) }
+                    if let activas = sugerencias {
+                        Separador()
+                        Toggle(isOn: Binding(get: { activas }, set: { v in Task { await cambiarSugerencias(v) } })) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Sugerencias").estilo(.body16).foregroundStyle(C.texto)
+                                Text(Formato.sinViudas("Otras apps de Grupo Vimo que te pueden servir, según tu rubro. Para eso no sale ningún dato tuyo."))
+                                    .estilo(.footnote).foregroundStyle(C.texto2).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .tint(C.ok).padding(.horizontal, 16).padding(.vertical, 10)
+                    }
                 }
                 .tarjeta()
                 EtiquetaSeccion(texto: "Tema").padding(.horizontal, 4).padding(.top, 10)
@@ -101,6 +114,10 @@ struct Cuenta: View {
         .task {
             await leerAvisos()
             dosPasos = try? await estado.api.get("/v1/auth/segundo-factor")
+            if estado.puede("tienda") {
+                let a: AjusteSugerencias? = try? await estado.api.get("/v1/panel/sugerencias/ajuste")
+                sugerencias = a?.activas
+            }
         }
         .sheet(isPresented: $verDosPasos, onDismiss: {
             Task { dosPasos = try? await estado.api.get("/v1/auth/segundo-factor") }
@@ -124,6 +141,20 @@ struct Cuenta: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    struct AjusteSugerencias: Codable { var activas: Bool }
+
+    private func cambiarSugerencias(_ v: Bool) async {
+        let antes = sugerencias
+        sugerencias = v
+        do {
+            try await estado.api.hacer("PUT", "/v1/panel/sugerencias/ajuste", AjusteSugerencias(activas: v))
+            estado.version += 1
+        } catch {
+            sugerencias = antes
+            estado.avisar("No pudimos guardar las sugerencias", ok: false)
+        }
     }
 
     private func leerAvisos() async {
