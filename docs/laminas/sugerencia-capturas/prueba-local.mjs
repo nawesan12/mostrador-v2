@@ -44,7 +44,8 @@ for (const tema of ['light', 'dark']) {
   const caja = await tarjeta(p).boundingBox();
   ok(caja && caja.y > 812, `debajo del primer pliegue a 375 (${tema}, y=${caja?.y})`);
   const ancho = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  ok(ancho === 0, `sin scroll horizontal (${tema})`);
+  // Con scrollbar-gutter el documento puede medir menos que la ventana (ancho < 0): eso tampoco desborda.
+  ok(ancho <= 0, `sin scroll horizontal (${tema}, ${ancho})`);
   await tarjeta(p).scrollIntoViewIfNeeded();
   await p.evaluate(() => window.scrollBy(0, -240));
   await p.screenshot({ path: `${CAP}/inicio-375-${tema}.png` });
