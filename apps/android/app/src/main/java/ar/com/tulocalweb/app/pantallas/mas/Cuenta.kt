@@ -80,6 +80,8 @@ fun Cuenta() {
         try {
             estado.api.hacer("PUT", "/v1/panel/sugerencias/ajuste", AjusteSugerencias(v))
             estado.versionSugerencias += 1
+            // El mismo aviso que la web (Configuración › Notificaciones).
+            estado.avisar(if (v) "Sugerencias prendidas. Te pueden aparecer en el Inicio" else "Sugerencias apagadas. No te vamos a mostrar ninguna")
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {

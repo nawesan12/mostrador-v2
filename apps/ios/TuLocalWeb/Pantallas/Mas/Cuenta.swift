@@ -152,6 +152,8 @@ struct Cuenta: View {
         do {
             try await estado.api.hacer("PUT", "/v1/panel/sugerencias/ajuste", AjusteSugerencias(activas: v))
             estado.versionSugerencias += 1
+            // El mismo aviso que la web (Configuración › Notificaciones).
+            estado.avisar(v ? "Sugerencias prendidas. Te pueden aparecer en el Inicio" : "Sugerencias apagadas. No te vamos a mostrar ninguna")
         } catch {
             sugerencias = antes
             estado.avisar("No pudimos guardar las sugerencias", ok: false)
