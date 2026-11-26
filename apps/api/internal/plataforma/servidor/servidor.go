@@ -38,6 +38,7 @@ import (
 	"github.com/nawesan12/mostrador-v2/apps/api/internal/dominio/promos"
 	"github.com/nawesan12/mostrador-v2/apps/api/internal/dominio/push"
 	"github.com/nawesan12/mostrador-v2/apps/api/internal/dominio/roles"
+	"github.com/nawesan12/mostrador-v2/apps/api/internal/dominio/sugerencias"
 	"github.com/nawesan12/mostrador-v2/apps/api/internal/dominio/suscripciones"
 	"github.com/nawesan12/mostrador-v2/apps/api/internal/dominio/tiendas"
 	"github.com/nawesan12/mostrador-v2/apps/api/internal/dominio/tincho"
@@ -103,6 +104,8 @@ type Dependencias struct {
 	TiempoReal *tiemporeal.Hub
 	// De dónde se acepta el WebSocket del panel (además del Sitio).
 	TiempoRealOrigenes []string
+	// Sugerencias de la casa en el Inicio (SUGERENCIAS_ACTIVAS; apagadas por defecto).
+	Sugerencias bool
 	// Desarrollo: el tiempo real acepta las cookies sin __Host- y los orígenes de localhost.
 	Desarrollo bool
 }
@@ -188,6 +191,7 @@ func Nuevo(d Dependencias) http.Handler {
 		crecer.Rutas(mux, d.App, tienda)
 		newsletter.Rutas(mux, d.App, tienda)
 		hoy.Rutas(mux, d.App, tienda)
+		(&sugerencias.Servicio{Pool: d.App, Activas: d.Sugerencias, Sitio: d.Sitio}).Rutas(mux)
 		finanzas.Rutas(mux, d.App, tienda)
 		mitienda.Rutas(mux, d.App, tienda, d.Sitio)
 		// Los iPhone de la app (token de APNs atado a la sesión).

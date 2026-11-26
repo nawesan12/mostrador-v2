@@ -151,6 +151,7 @@ func correr() error {
 			TiempoReal:         hub,
 			TiempoRealOrigenes: cfg.TiempoRealOrigenes,
 			Desarrollo:         cfg.Desarrollo(),
+			Sugerencias:        cfg.SugerenciasActivas,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,

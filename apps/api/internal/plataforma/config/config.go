@@ -73,6 +73,9 @@ type Config struct {
 	// motor, sin IA) y la parte del presupuesto mensual de Tu Local Web en dólares (por defecto 40).
 	AnthropicClave   string
 	IAPresupuestoUSD int
+	// Sugerencias de la casa en el Inicio (SUGERENCIAS_ACTIVAS=true). Apagadas por defecto: se
+	// prenden el día del lanzamiento, con la política de privacidad que las cuenta.
+	SugerenciasActivas bool
 }
 
 // Desarrollo dice si se está corriendo en local.
@@ -128,6 +131,7 @@ func Leer() (Config, error) {
 		DirArchivos:        os.Getenv("MOSTRADOR_DIR_ARCHIVOS"),
 		AnthropicClave:     os.Getenv("ANTHROPIC_API_KEY"),
 		IAPresupuestoUSD:   40,
+		SugerenciasActivas: os.Getenv("SUGERENCIAS_ACTIVAS") == "true",
 	}
 	switch c.Entorno {
 	case "desarrollo", "staging", "produccion":

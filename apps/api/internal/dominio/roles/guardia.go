@@ -41,6 +41,7 @@ var Rutas = map[string]Permiso{
 	"POST /v1/panel/push-web":                       Panel,
 	"DELETE /v1/panel/push-web":                     Panel,
 	"POST /v1/panel/push-web/prueba":                Panel,
+	"GET /v1/panel/sugerencia":                      Panel, // null para quien no es dueña ni administración
 
 	// Pedidos, punto de venta, envíos, devoluciones y turnos.
 	"GET /v1/panel/pedidos":                                Pedidos,
@@ -164,6 +165,10 @@ var Rutas = map[string]Permiso{
 	"DELETE /v1/panel/newsletter/suscriptores/{id}":        Tienda,
 	"POST /v1/panel/newsletter/envios":                     Tienda,
 	"GET /v1/panel/promos/metricas":                        Tienda, // las ventanas de Mi tienda › Promociones
+	"POST /v1/panel/sugerencia/{id}/cerrar":                Tienda, // sugerencias de la casa del Inicio
+	"POST /v1/panel/sugerencia/{id}/clic":                  Tienda,
+	"GET /v1/panel/sugerencias/ajuste":                     Tienda,
+	"PUT /v1/panel/sugerencias/ajuste":                     Tienda,
 	"GET /v1/panel/mi-tienda":                              Tienda,
 	"PUT /v1/panel/mi-tienda":                              Tienda,
 	"POST /v1/panel/mi-tienda/publicar":                    Tienda,

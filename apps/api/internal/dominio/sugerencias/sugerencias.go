@@ -1,0 +1,244 @@
+// Package sugerencias: las «sugerencias de la casa» del Inicio del panel. Una tarjeta chica, debajo
+// de las acciones y de «Para hacer», que sugiere otra app de Grupo Vimo cuando resuelve algo que Tu
+// Local Web no hace (planes/promos-cruzadas-produccion-corregido.md). En Tu Local Web hay una sola:
+// Caigo para lugares, a las tiendas de gastronomía y bebidas.
+//
+// Se usa sólo el rubro que cargó la tienda, en esta base: no se consulta a otra app ni a Clerk, y no
+// sale ningún dato. Se apaga en Ajustes (sugerencias_apagadas) o con «Ya la uso», y todo junto con
+// SUGERENCIAS_ACTIVAS=false (el valor por defecto).
+package sugerencias
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+type tx interface {
+	EnTienda(context.Context, string, func(pgx.Tx) error) error
+}
+
+// Sugerencia es lo que leen la web, iOS y Android: una sola fuente para los textos.
+type Sugerencia struct {
+	ID     string `json:"id"`
+	Marca  string `json:"marca"`
+	Sello  string `json:"sello"`
+	Titulo string `json:"titulo"`
+	CTA    string `json:"cta"`
+	URL    string `json:"url"`
+	// Imagen cuadrada (la fila), y la 2:1 que la web usa desde 768 px. Absolutas, desde la web.
+	Imagen string `json:"imagen"`
+	Banner string `json:"banner"`
+	// Color de la marca sugerida: el fondo de la imagen mientras carga.
+	Color string `json:"color"`
+}
+
+// Marcas que se pueden sugerir (pedido de Nahuel, 25/11/2026): nunca otra.
+var Marcas = []string{"tulocalweb", "tengolibre", "caigo"}
+
+// Dominios a los que puede llevar una sugerencia.
+var Dominios = []string{"tulocalweb.com.ar", "tengolibre.com.ar", "caigo.com.ar", "lugares.caigo.com.ar"}
+
+// Catalogo de esta app. Imagen y Banner son caminos de la web: Servicio les pone el sitio adelante.
+// Las imágenes llevan la versión en el nombre (se cachean un año): si cambia la foto, cambia el nombre.
+var Catalogo = []Sugerencia{{
+	ID:     "tlw-caigo",
+	Marca:  "caigo",
+	Sello:  "De Grupo Vimo",
+	Titulo: "Publicá tus eventos en Caigo",
+	CTA:    "Publicar mi lugar",
+	URL:    "https://lugares.caigo.com.ar/?utm_source=tulocalweb&utm_medium=sugerencia&utm_content=tlw-caigo",
+	Imagen: "/sugerencias/caigo-lugares-mini-v1.jpg",
+	Banner: "/sugerencias/caigo-lugares-banner-v1.jpg",
+	Color:  "#15131C",
+}}
+
+// Regla: a qué rubros (ids de packages/contrato/rubros.json) se les muestra cada sugerencia.
+type Regla struct {
+	Sugerencia string
+	Rubros     []string
+}
+
+// Reglas en orden: se muestra la primera que aplica (y una sola).
+var Reglas = []Regla{
+	{Sugerencia: "tlw-caigo", Rubros: []string{"gastronomia", "bebidas"}},
+}
+
+// Plazos.
+const (
+	DiasDeGracia = 14 // la cuenta nueva no ve sugerencias
+	DiasOculta   = 30 // «Ocultar por 30 días»
+)
+
+// Estado es lo que hace falta para decidir, sin tocar la base (los tests de las reglas lo arman).
+type Estado struct {
+	Rol        string
+	Mirada     bool // alguien del equipo de Tu Local Web mirando la tienda
+	Rubro      string
+	CreadaEn   time.Time
+	AltaLista  bool // terminó el onboarding
+	Productos  int
+	Apagadas   bool
+	Demo       bool
+	Cerrada    bool
+	Cerradas   map[string]*time.Time // por marca: hasta cuándo (nil: para siempre)
+	ActivasEnv bool                  // SUGERENCIAS_ACTIVAS
+}
+
+func porID(id string) (Sugerencia, bool) {
+	i := slices.IndexFunc(Catalogo, func(s Sugerencia) bool { return s.ID == id })
+	if i < 0 {
+		return Sugerencia{}, false
+	}
+	return Catalogo[i], true
+}
+
+// Elegir la sugerencia para ese estado, o nil.
+func Elegir(e Estado, ahora time.Time) *Sugerencia {
+	switch {
+	case !e.ActivasEnv, e.Mirada, e.Demo, e.Cerrada, e.Apagadas:
+		return nil
+	case e.Rol != "duenio" && e.Rol != "admin":
+		return nil
+	case !e.AltaLista, e.Productos == 0:
+		return nil
+	case ahora.Sub(e.CreadaEn) < DiasDeGracia*24*time.Hour:
+		return nil
+	}
+	for _, r := range Reglas {
+		if !slices.Contains(r.Rubros, e.Rubro) {
+			continue
+		}
+		s, ok := porID(r.Sugerencia)
+		if !ok {
+			continue
+		}
+		if hasta, cerrada := e.Cerradas[s.Marca]; cerrada && (hasta == nil || ahora.Before(*hasta)) {
+			continue
+		}
+		return &s
+	}
+	return nil
+}
+
+// Servicio arma las rutas. Activas es SUGERENCIAS_ACTIVAS; Sitio, la web que sirve las imágenes.
+type Servicio struct {
+	Pool    tx
+	Activas bool
+	Sitio   string
+	Ahora   func() time.Time
+}
+
+func (s *Servicio) ahora() time.Time {
+	if s.Ahora != nil {
+		return s.Ahora()
+	}
+	return time.Now()
+}
+
+// Leer el estado de la tienda (sin el rol ni la mirada, que salen de la sesión).
+func Leer(ctx context.Context, pool tx, tiendaID string) (Estado, error) {
+	e := Estado{Cerradas: map[string]*time.Time{}}
+	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
+		if err := t.QueryRow(ctx, `SELECT rubro, creada_en, onboarding_terminado_en IS NOT NULL, sugerencias_apagadas, demo,
+				cerrada_en IS NOT NULL, (SELECT count(*) FROM productos p WHERE p.tienda_id = t.id)
+			FROM tiendas t WHERE id = $1`, tiendaID).
+			Scan(&e.Rubro, &e.CreadaEn, &e.AltaLista, &e.Apagadas, &e.Demo, &e.Cerrada, &e.Productos); err != nil {
+			return err
+		}
+		filas, err := t.Query(ctx, `SELECT marca, hasta FROM sugerencias_cerradas WHERE tienda_id = $1`, tiendaID)
+		if err != nil {
+			return err
+		}
+		defer filas.Close()
+		for filas.Next() {
+			var m string
+			var h *time.Time
+			if err := filas.Scan(&m, &h); err != nil {
+				return err
+			}
+			e.Cerradas[m] = h
+		}
+		return filas.Err()
+	})
+	return e, err
+}
+
+// ErrNoExiste: esa sugerencia no está en el catálogo.
+var ErrNoExiste = errors.New("sugerencias: no existe")
+
+// Cerrar la sugerencia: «30d» la oculta 30 días; «siempre», para siempre («Ya la uso»).
+func Cerrar(ctx context.Context, pool tx, tiendaID, id, hasta string, ahora time.Time) error {
+	s, ok := porID(id)
+	if !ok {
+		return ErrNoExiste
+	}
+	var h *time.Time
+	switch hasta {
+	case "30d":
+		v := ahora.Add(DiasOculta * 24 * time.Hour)
+		h = &v
+	case "siempre":
+	default:
+		return ErrInvalido
+	}
+	return pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
+		_, err := t.Exec(ctx, `INSERT INTO sugerencias_cerradas (tienda_id, marca, hasta) VALUES ($1, $2, $3)
+			ON CONFLICT (tienda_id, marca) DO UPDATE SET hasta = EXCLUDED.hasta, creada_en = now()`, tiendaID, s.Marca, h)
+		return err
+	})
+}
+
+// ErrInvalido: «hasta» no es «30d» ni «siempre».
+var ErrInvalido = errors.New("sugerencias: hasta inválido")
+
+// Apagadas dice si la tienda apagó las sugerencias en Ajustes.
+func Apagadas(ctx context.Context, pool tx, tiendaID string) (bool, error) {
+	var v bool
+	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
+		return t.QueryRow(ctx, `SELECT sugerencias_apagadas FROM tiendas WHERE id = $1`, tiendaID).Scan(&v)
+	})
+	return v, err
+}
+
+// Apagar o prender las sugerencias de la tienda.
+func Apagar(ctx context.Context, pool tx, tiendaID string, apagadas bool) error {
+	return pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
+		_, err := t.Exec(ctx, `UPDATE tiendas SET sugerencias_apagadas = $2 WHERE id = $1`, tiendaID, apagadas)
+		return err
+	})
+}
+
+// Zona: el día de las métricas es el de Argentina.
+var Zona = func() *time.Location {
+	if z, err := time.LoadLocation("America/Argentina/Buenos_Aires"); err == nil {
+		return z
+	}
+	return time.FixedZone("ART", -3*3600)
+}()
+
+// Sumar una vez mostrada o un clic al contador del día (sin tienda ni persona).
+func Sumar(ctx context.Context, pool tx, tiendaID, id string, mostradas, clics int, ahora time.Time) error {
+	if _, ok := porID(id); !ok {
+		return ErrNoExiste
+	}
+	dia := ahora.In(Zona).Format("2006-01-02")
+	return pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
+		_, err := t.Exec(ctx, `INSERT INTO app.sugerencias_metricas (dia, sugerencia_id, mostradas, clics) VALUES ($1, $2, $3, $4)
+			ON CONFLICT (dia, sugerencia_id) DO UPDATE SET mostradas = app.sugerencias_metricas.mostradas + EXCLUDED.mostradas,
+				clics = app.sugerencias_metricas.clics + EXCLUDED.clics`, dia, id, mostradas, clics)
+		return err
+	})
+}
+
+// absoluta le pone el sitio a un camino de la web.
+func absoluta(sitio, camino string) string {
+	if camino == "" || strings.HasPrefix(camino, "https://") {
+		return camino
+	}
+	return strings.TrimRight(sitio, "/") + camino
+}
