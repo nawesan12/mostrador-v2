@@ -4,8 +4,8 @@
 // Caigo para lugares, a las tiendas de gastronomía y bebidas.
 //
 // Se usa sólo el rubro que cargó la tienda, en esta base: no se consulta a otra app ni a Clerk, y no
-// sale ningún dato. Se apaga en Ajustes (sugerencias_apagadas) o con «Ya la uso», y todo junto con
-// SUGERENCIAS_ACTIVAS=false (el valor por defecto).
+// sale ningún dato. Se apaga en Ajustes (sugerencias_apagadas) o con «Ya la uso» (prender el
+// interruptor lo deshace), y todo junto con SUGERENCIAS_ACTIVAS=false (el valor por defecto).
 package sugerencias
 
 import (
@@ -202,19 +202,55 @@ func Cerrar(ctx context.Context, pool tx, tiendaID, id, hasta string, ahora time
 // ErrInvalido: «hasta» no es «30d» ni «siempre».
 var ErrInvalido = errors.New("sugerencias: hasta inválido")
 
-// Apagadas dice si la tienda apagó las sugerencias en Ajustes.
-func Apagadas(ctx context.Context, pool tx, tiendaID string) (bool, error) {
+// marcasDelCatalogo: las marcas que esta app puede sugerir (para el estado del interruptor).
+func marcasDelCatalogo() []string {
+	var m []string
+	for _, s := range Catalogo {
+		if !slices.Contains(m, s.Marca) {
+			m = append(m, s.Marca)
+		}
+	}
+	return m
+}
+
+// prendidas: el interruptor de Ajustes tal como lo ve la dueña. Está prendido si no lo apagó y queda
+// alguna marca del catálogo sin un «Ya la uso»: si cerró para siempre todo lo que hay, aparece apagado
+// (y prenderlo es la forma de deshacerlo).
+func prendidas(ctx context.Context, t pgx.Tx, tiendaID string) (bool, error) {
 	var v bool
-	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
-		return t.QueryRow(ctx, `SELECT sugerencias_apagadas FROM tiendas WHERE id = $1`, tiendaID).Scan(&v)
+	err := t.QueryRow(ctx, `SELECT NOT t.sugerencias_apagadas AND EXISTS (
+			SELECT 1 FROM unnest($2::text[]) m(marca) WHERE NOT EXISTS (
+				SELECT 1 FROM sugerencias_cerradas c WHERE c.tienda_id = t.id AND c.marca = m.marca AND c.hasta IS NULL))
+		FROM tiendas t WHERE t.id = $1`, tiendaID, marcasDelCatalogo()).Scan(&v)
+	return v, err
+}
+
+// Prendidas dice si el interruptor «Sugerencias» de Ajustes está prendido.
+func Prendidas(ctx context.Context, pool tx, tiendaID string) (bool, error) {
+	var v bool
+	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) (err error) {
+		v, err = prendidas(ctx, t, tiendaID)
+		return err
 	})
 	return v, err
 }
 
-// Apagar o prender las sugerencias de la tienda.
-func Apagar(ctx context.Context, pool tx, tiendaID string, apagadas bool) error {
+// Prender o apagar las sugerencias de la tienda. Pasar de apagado a prendido es un pedido explícito de
+// volver a verlas: borra los cierres («Ocultar por 30 días» y «Ya la uso»), en la misma transacción.
+// Un PUT que deja prendido lo que ya estaba prendido no borra nada (una pestaña vieja no deshace un
+// «Ya la uso» recién tocado en otro lado).
+func Prender(ctx context.Context, pool tx, tiendaID string, activas bool) error {
 	return pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
-		_, err := t.Exec(ctx, `UPDATE tiendas SET sugerencias_apagadas = $2 WHERE id = $1`, tiendaID, apagadas)
+		antes, err := prendidas(ctx, t, tiendaID)
+		if err != nil {
+			return err
+		}
+		if _, err := t.Exec(ctx, `UPDATE tiendas SET sugerencias_apagadas = $2 WHERE id = $1`, tiendaID, !activas); err != nil {
+			return err
+		}
+		if activas && !antes {
+			_, err = t.Exec(ctx, `DELETE FROM sugerencias_cerradas WHERE tienda_id = $1`, tiendaID)
+		}
 		return err
 	})
 }

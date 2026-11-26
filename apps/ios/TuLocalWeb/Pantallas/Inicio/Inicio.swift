@@ -196,6 +196,10 @@ struct Inicio: View {
 
     private func cerrarSugerencia(_ s: Sugerencia, _ hasta: String) {
         withAnimation(Mov.toque) { sugerencia = nil }
+        // El aviso dice dónde se deshace (el interruptor «Sugerencias» de Cuenta).
+        estado.avisar(hasta == "siempre"
+            ? "No te la mostramos más. Se vuelve a prender en Más › Perfil, seguridad y tema"
+            : "La ocultamos por 30 días")
         struct Cuerpo: Encodable { var hasta: String }
         Task { try? await estado.api.hacer("POST", "/v1/panel/sugerencia/\(s.id)/cerrar", Cuerpo(hasta: hasta)) }
     }

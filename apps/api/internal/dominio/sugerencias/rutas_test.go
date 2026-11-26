@@ -135,6 +135,27 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	if ver() != nil {
 		t.Fatal("un «30d» posterior pisó el «Ya la uso»")
 	}
+	// Con todo el catálogo cerrado para siempre, el interruptor se ve apagado (no promete lo que no
+	// pasa) y prenderlo es la forma de deshacer el «Ya la uso».
+	ajuste := func() string {
+		t.Helper()
+		return pedir("GET", "/v1/panel/sugerencias/ajuste", "").Body.String()
+	}
+	if a := ajuste(); !strings.Contains(a, `"activas":false`) {
+		t.Fatalf("con «Ya la uso» el interruptor dice: %s", a)
+	}
+	if w := pedir("PUT", "/v1/panel/sugerencias/ajuste", `{"activas":true}`); w.Code != 200 {
+		t.Fatalf("prender: %d %s", w.Code, w.Body)
+	}
+	if ver() == nil || !strings.Contains(ajuste(), `"activas":true`) {
+		t.Fatal("prender el interruptor no deshizo el «Ya la uso»")
+	}
+	// Un PUT que deja prendido lo que ya estaba prendido no borra un «Ocultar por 30 días».
+	pedir("POST", "/v1/panel/sugerencia/tlw-caigo/cerrar", `{"hasta":"30d"}`)
+	pedir("PUT", "/v1/panel/sugerencias/ajuste", `{"activas":true}`)
+	if ver() != nil {
+		t.Fatal("un PUT sin cambio borró el cierre de 30 días")
+	}
 	sql(`DELETE FROM sugerencias_cerradas WHERE tienda_id = $1`, id)
 
 	// Errores de cierre.

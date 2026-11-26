@@ -92,12 +92,11 @@ func (s *Servicio) Rutas(mux *http.ServeMux) {
 		Activas *bool `json:"activas"`
 	}
 	mux.HandleFunc("GET /v1/panel/sugerencias/ajuste", con(func(w http.ResponseWriter, r *http.Request, id string) {
-		a, err := Apagadas(r.Context(), s.Pool, id)
+		v, err := Prendidas(r.Context(), s.Pool, id)
 		if err != nil {
 			problema.Escribir(w, problema.Interno())
 			return
 		}
-		v := !a
 		escribir(w, ajuste{Activas: &v})
 	}))
 	mux.HandleFunc("PUT /v1/panel/sugerencias/ajuste", con(func(w http.ResponseWriter, r *http.Request, id string) {
@@ -106,7 +105,7 @@ func (s *Servicio) Rutas(mux *http.ServeMux) {
 			problema.Escribir(w, problema.Invalido("Falta si van prendidas."))
 			return
 		}
-		if err := Apagar(r.Context(), s.Pool, id, !*b.Activas); err != nil {
+		if err := Prender(r.Context(), s.Pool, id, *b.Activas); err != nil {
 			problema.Escribir(w, problema.Interno())
 			return
 		}

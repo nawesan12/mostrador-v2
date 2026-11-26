@@ -9,6 +9,9 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import * as I from '#lib/icons.ts';
 	import type { Sugerencia } from '#lib/server/datos/tipos.ts';
+	import { getUi } from '#lib/ui.svelte.ts';
+
+	const ui = getUi();
 
 	let s = $state<Sugerencia | null>(null);
 	let lista = $state(false);
@@ -36,9 +39,22 @@
 	function cerrar(hasta: '30d' | 'siempre') {
 		if (!s) return;
 		mandar({ accion: 'cerrar', id: s.id, hasta });
-		// Optimista: desaparece en el acto.
+		// Optimista: desaparece en el acto, y el aviso dice dónde se deshace.
 		s = null;
 		menu = false;
+		ui.toast(
+			hasta === 'siempre'
+				? {
+						k: 'ok',
+						title: 'No te la mostramos más',
+						desc: 'Se vuelve a prender en Configuración › Notificaciones'
+					}
+				: {
+						k: 'ok',
+						title: 'La ocultamos por 30 días',
+						desc: 'Las sugerencias se manejan en Configuración › Notificaciones'
+					}
+		);
 	}
 
 	function fuera(e: PointerEvent) {

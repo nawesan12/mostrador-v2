@@ -108,6 +108,9 @@ fun Inicio() {
 
     fun cerrarSugerencia(s: Sugerencia, hasta: String) {
         sugerencia = null
+        // El aviso dice dónde se deshace (el interruptor «Sugerencias» de Cuenta).
+        estado.avisar(if (hasta == "siempre") "No te la mostramos más. Se vuelve a prender en Más › Perfil, seguridad y tema"
+                      else "La ocultamos por 30 días")
         @Serializable data class Cuerpo(val hasta: String)
         estado.tarea { runCatching { estado.api.hacer("POST", "/v1/panel/sugerencia/${s.id}/cerrar", Cuerpo(hasta)) } }
     }
