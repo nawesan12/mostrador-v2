@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sugerencia de la casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+/* Lámina: la «sugerencia de la casa» del Inicio de Tu Local Web, a 375 px en claro y en oscuro.
+   Armada con piezas del panel: la tarjeta (radio 24, --sf, --shd), el título de «Para hacer hoy» y la
+   fila de tarea (radio 16, borde de 1 px --ln, --sf2). Tokens copiados de apps/web/src/app.css. */
+:root {
+	--bg: #f7f1ea; --sf: #ffffff; --sf2: #f1e9df; --ln: rgba(58, 29, 18, 0.09); --ln2: rgba(58, 29, 18, 0.16);
+	--tx: #2a140c; --mu: #6b5244; --ac-tx: #b0441d; --fa: #7a6252; --chip: rgba(58, 29, 18, 0.055);
+	--shd: 0 1px 2px rgba(58, 29, 18, 0.05), 0 12px 28px -18px rgba(58, 29, 18, 0.35);
+	--font: 'Instrument Sans', system-ui, sans-serif;
+}
+[data-theme='dark'] {
+	--bg: #22140d; --sf: #2e1b12; --sf2: #28170f; --ln: rgba(251, 247, 242, 0.08); --ln2: rgba(251, 247, 242, 0.15);
+	--tx: #fbf7f2; --mu: #cdb8a8; --ac-tx: #f2926d; --fa: #b09a8a; --chip: rgba(251, 247, 242, 0.07);
+	--shd: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 14px 30px -16px rgba(0, 0, 0, 0.6);
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); background: #d9d0c6; color: #2a140c; padding: 32px; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+.nota { margin: 0 0 24px; max-width: 900px; font-size: 14px; color: #5a463b; }
+.fila-laminas { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+.lamina { width: 375px; background: var(--bg); color: var(--tx); padding: 16px; border-radius: 28px; }
+.lamina.ancha { width: 420px; }
+.rotulo { font-size: 12px; font-weight: 600; color: #5a463b; margin: 0 0 8px 4px; }
+.tarjeta { border-radius: 24px; background: var(--sf); box-shadow: var(--shd); padding: 20px; }
+.titulo { font-size: 17px; font-weight: 600; }
+.fila-cab { display: flex; justify-content: space-between; align-items: center; }
+.cuenta { font-size: 12.5px; font-weight: 600; color: #b0441d; background: rgba(210, 88, 47, 0.12); padding: 3px 9px; border-radius: 999px; }
+.tareas { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.tarea { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; border: 1px solid var(--ln); background: var(--sf2); }
+.t-ico { width: 38px; height: 38px; border-radius: 12px; background: #d2582f; color: #fff; display: grid; place-items: center; font-weight: 700; }
+.t-t { display: block; font-size: 14px; font-weight: 600; }
+.t-s { display: block; font-size: 12.5px; color: var(--mu); margin-top: 2px; }
+.pila { display: flex; flex-direction: column; gap: 18px; }
+
+/* La sugerencia */
+.sug { position: relative; padding: 14px; }
+.sug-a { display: flex; gap: 14px; align-items: center; color: inherit; text-decoration: none; border-radius: 16px; padding-right: 36px; }
+.sug-img { width: 72px; height: 72px; flex: none; border-radius: 16px; object-fit: cover; background: #15131c; box-shadow: 0 0 0 1px var(--ln); }
+.sug-txt { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sug-sello { font-size: 12px; font-weight: 600; color: var(--mu); letter-spacing: 0.01em; }
+.sug-t { font-size: 15px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.sug-cta { font-size: 13.5px; font-weight: 600; color: var(--ac-tx); }
+.sug-x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; border-radius: 12px; color: var(--fa); display: grid; place-items: center; }
+.menu { position: absolute; top: 46px; right: 8px; z-index: 2; min-width: 220px; padding: 6px; border-radius: 16px; background: var(--sf); box-shadow: 0 24px 50px -16px rgba(42, 20, 12, 0.45), 0 0 0 1px var(--ln2); }
+.menu button { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 500; color: var(--tx); padding: 12px 12px; min-height: 44px; border-radius: 10px; }
+.menu button:first-child { background: var(--chip); }
+/* Desde 768 px, la web usa el banner 2:1 arriba */
+.sug.ancha .sug-a { flex-direction: column; align-items: stretch; padding-right: 0; }
+.sug.ancha .sug-img { width: 100%; height: auto; aspect-ratio: 2 / 1; border-radius: 14px; }
+.sug.ancha .sug-x { top: auto; bottom: 12px; right: 8px; }
+</style>
+</head>
+<body>
+<h1>Sugerencia de la casa · Tu Local Web → Caigo para lugares</h1>
+<p class="nota">Va en el Inicio, debajo de las acciones y de «Para hacer hoy», sólo a tiendas de gastronomía o bebidas. Tarjeta del panel con la fila de «para hacer»: imagen mini de 72 a la izquierda, sello «De Grupo Vimo» en el color secundario, título y el CTA como enlace; la cruz (44 × 44, «Ocultar sugerencia») abre «Ocultar por 30 días» y «Ya la uso / No me interesa». Mientras carga o si falla, no se dibuja nada.</p>
+
+<div class="fila-laminas">
+	<div>
+		<p class="rotulo">Claro · 375 px</p>
+		<div class="lamina" data-theme="light">
+			<div class="pila">
+				<div class="tarjeta">
+					<div class="fila-cab"><div class="titulo">Para hacer hoy</div><span class="cuenta">2</span></div>
+					<div class="tareas">
+						<div class="tarea"><span class="t-ico">3</span><span><span class="t-t">Pedidos por preparar</span><span class="t-s">El más viejo entró hace 2 h</span></span></div>
+						<div class="tarea"><span class="t-ico">1</span><span><span class="t-t">Transferencias por confirmar</span><span class="t-s">$ 18.400 en total</span></span></div>
+					</div>
+				</div>
+				<div class="tarjeta sug">
+					<a class="sug-a" href="#"><img class="sug-img" src="../../apps/web/src/lib/sugerencias/caigo-lugares-mini-v1.jpg" alt=""><span class="sug-txt"><span class="sug-sello">De Grupo Vimo</span><span class="sug-t">Publicá tus eventos en Caigo</span><span class="sug-cta">Publicar mi lugar →</span></span></a>
+					<button class="sug-x" aria-label="Ocultar sugerencia"><svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M208.49 191.51a12 12 0 0 1-17 17L128 145l-63.51 63.49a12 12 0 0 1-17-17L111 128 47.51 64.49a12 12 0 0 1 17-17L128 111l63.51-63.52a12 12 0 0 1 17 17L145 128Z"/></svg></button>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div>
+		<p class="rotulo">Oscuro · 375 px</p>
+		<div class="lamina" data-theme="dark">
+			<div class="pila">
+				<div class="tarjeta">
+					<div class="fila-cab"><div class="titulo">Para hacer hoy</div><span class="cuenta">2</span></div>
+					<div class="tareas">
+						<div class="tarea"><span class="t-ico">3</span><span><span class="t-t">Pedidos por preparar</span><span class="t-s">El más viejo entró hace 2 h</span></span></div>
+						<div class="tarea"><span class="t-ico">1</span><span><span class="t-t">Transferencias por confirmar</span><span class="t-s">$ 18.400 en total</span></span></div>
+					</div>
+				</div>
+				<div class="tarjeta sug">
+					<a class="sug-a" href="#"><img class="sug-img" src="../../apps/web/src/lib/sugerencias/caigo-lugares-mini-v1.jpg" alt=""><span class="sug-txt"><span class="sug-sello">De Grupo Vimo</span><span class="sug-t">Publicá tus eventos en Caigo</span><span class="sug-cta">Publicar mi lugar →</span></span></a>
+					<button class="sug-x" aria-label="Ocultar sugerencia"><svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M208.49 191.51a12 12 0 0 1-17 17L128 145l-63.51 63.49a12 12 0 0 1-17-17L111 128 47.51 64.49a12 12 0 0 1 17-17L128 111l63.51-63.52a12 12 0 0 1 17 17L145 128Z"/></svg></button>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div>
+		<p class="rotulo">Menú de la cruz · 375 px</p>
+		<div class="lamina" data-theme="light" style="padding-bottom: 120px">
+			<div class="tarjeta sug">
+				<a class="sug-a" href="#"><img class="sug-img" src="../../apps/web/src/lib/sugerencias/caigo-lugares-mini-v1.jpg" alt=""><span class="sug-txt"><span class="sug-sello">De Grupo Vimo</span><span class="sug-t">Publicá tus eventos en Caigo</span><span class="sug-cta">Publicar mi lugar →</span></span></a>
+				<button class="sug-x" aria-label="Ocultar sugerencia"><svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M208.49 191.51a12 12 0 0 1-17 17L128 145l-63.51 63.49a12 12 0 0 1-17-17L111 128 47.51 64.49a12 12 0 0 1 17-17L128 111l63.51-63.52a12 12 0 0 1 17 17L145 128Z"/></svg></button>
+				<div class="menu" role="menu"><button role="menuitem">Ocultar por 30 días</button><button role="menuitem">Ya la uso / No me interesa</button></div>
+			</div>
+		</div>
+	</div>
+	<div>
+		<p class="rotulo">Web desde 768 px · banner 2:1 en la columna</p>
+		<div class="lamina ancha" data-theme="light">
+			<div class="tarjeta sug ancha">
+				<a class="sug-a" href="#"><img class="sug-img" src="../../apps/web/src/lib/sugerencias/caigo-lugares-banner-v1.jpg" alt=""><span class="sug-txt" style="padding: 12px 4px 2px"><span class="sug-sello">De Grupo Vimo</span><span class="sug-t">Publicá tus eventos en Caigo</span><span class="sug-cta">Publicar mi lugar →</span></span></a>
+				<button class="sug-x" aria-label="Ocultar sugerencia"><svg width="16" height="16" viewBox="0 0 256 256" fill="currentColor"><path d="M208.49 191.51a12 12 0 0 1-17 17L128 145l-63.51 63.49a12 12 0 0 1-17-17L111 128 47.51 64.49a12 12 0 0 1 17-17L128 111l63.51-63.52a12 12 0 0 1 17 17L145 128Z"/></svg></button>
+			</div>
+		</div>
+	</div>
+</div>
+</body>
+</html>
