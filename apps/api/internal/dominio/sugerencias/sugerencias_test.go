@@ -38,7 +38,10 @@ func TestReglas(t *testing.T) {
 		{"cerrada que ya venció sí", func(e *Estado) { e.Cerradas["caigo"] = hace(-time.Hour) }, true},
 		{"«Ya la uso» no", func(e *Estado) { e.Cerradas["caigo"] = nil }, false},
 		{"cerrada otra marca sí", func(e *Estado) { e.Cerradas["tengolibre"] = nil }, true},
-		{"apagadas en Ajustes no", func(e *Estado) { e.Apagadas = true }, false},
+		{"apagadas en Configuración con plan pago no", func(e *Estado) { e.Apagadas, e.Pago = true, true }, false},
+		// En Gratis (o en la prueba) el interruptor no existe: lo apagado antes de bajar de plan no cuenta.
+		{"apagadas en Gratis sí", func(e *Estado) { e.Apagadas = true }, true},
+		{"«Ya la uso» en Gratis no", func(e *Estado) { e.Cerradas["caigo"] = nil; e.Pago = false }, false},
 		{"empleado de ventas no", func(e *Estado) { e.Rol = "ventas" }, false},
 		{"empleado del local no", func(e *Estado) { e.Rol = "local" }, false},
 		{"equipo de TLW mirando no", func(e *Estado) { e.Mirada = true }, false},

@@ -1,6 +1,30 @@
 # Estado del trabajo
 
-Última actualización: 25/11/2026. Plan completo: `~/.claude/plans/claude-vamos-con-algo-encapsulated-alpaca.md`.
+Última actualización: 26/11/2026. Plan completo: `~/.claude/plans/claude-vamos-con-algo-encapsulated-alpaca.md`.
+
+## 26/11/2026: sugerencias prendidas; el interruptor, sólo con plan pago
+
+Pedido de Nahuel (26/11): «tienen que estar prendidas por defecto y que sólo se puedan sacar si tenés un plan pago».
+- **Planes de Tu Local Web:** Gratis ($ 0), Emprende, Crece (id `pro`) y Negocio. La tienda nueva arranca en Gratis con
+  14 días de prueba de Crece (`planes.Efectivo`). «Plan pago» = `tiendas.plan <> 'gratis'` (la prueba es Gratis).
+- **Interruptor «Sugerencias»** (panel: Configuración › Notificaciones; apps: Cuenta): sin plan pago, `GET
+  /v1/panel/sugerencias/ajuste` responde `{"activas": null}` (las tres plataformas esconden el renglón) y `PUT`, 403
+  `sugerencias_plan_pago`. En `Elegir`, `Apagadas` cuenta sólo con `Pago`: si baja a Gratis con el interruptor apagado,
+  las vuelve a ver.
+- **Tarjeta (web, iOS, Android):** el menú de la cruz queda en «Ocultar por 30 días» y «Ya la uso / No me interesa» (antes
+  «No mostrarla más»), para todos los planes: es el retiro gratuito del art. 27 de la Ley 25.326. Se sacó «Apagar las
+  sugerencias» de la tarjeta (en Gratis daría 403; con plan pago está el interruptor). Los avisos ya no dicen «se vuelve a
+  prender en…» (en Gratis no se puede).
+- **14 días de gracia:** queda (la cuenta nueva primero arma la tienda; coincide con la prueba).
+- **TLW → Caigo:** el destino pasa a `https://lugares.caigo.com.ar/registro?utm_…`. Verificado en producción el 26/11:
+  sin sesión, 303 a `/ingresar?volver=/registro…` con la cookie `caigo_origen=utm:tulocalweb`; ahí un dueño sin cuenta
+  entra con Google, Apple o mail (la primera vez crea la cuenta, «Crear mi cuenta») y vuelve a registrar el lugar. Queda
+  activa.
+- **Privacidad v2.10** publicada con «Vigente desde el 26 de noviembre de 2026».
+- **Tests:** `TestReglas` (apagadas con y sin plan pago, «Ya la uso» en Gratis) y `TestSugerenciaDePuntaAPunta` (en Gratis
+  GET null y PUT 403, lo apagado de antes no cuenta, «Ya la uso» en Gratis). Sin migración.
+- **Encendido:** `SUGERENCIAS_ACTIVAS=true` en `api.conf` desde el 26/11/2026.
+- **AAIP:** pendiente de Nahuel: sumar la finalidad «recomendación de otros servicios de Grupo Vimo» a la base (texto exacto en `~/Trabajo/vimo/legales/aaip/pendientes.md`).
 
 ## 25/11/2026: sugerencias de la casa, fase 1 (rama sugerencias, sin desplegar, migración 00099)
 

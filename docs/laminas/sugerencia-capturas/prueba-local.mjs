@@ -83,24 +83,24 @@ for (const tema of ['light', 'dark']) {
   sql(`UPDATE sugerencias_cerradas SET hasta = now() - interval '1 day' WHERE tienda_id='${gastro.id}'`);
   await p.reload(); await p.waitForLoadState('networkidle'); await tarjeta(p).waitFor({ timeout: 8000 }).catch(() => {});
   ok(await tarjeta(p).isVisible(), 'vuelve pasados los 30 días');
-  // No mostrarla más (antes «Ya la uso»).
+  // «Ya la uso / No me interesa», en Gratis (la prueba): para siempre.
   await tarjeta(p).getByRole('button', { name: 'Ocultar sugerencia' }).click();
-  await p.getByRole('menuitem', { name: /No mostrarla más/ }).click();
+  await p.getByRole('menuitem', { name: /Ya la uso/ }).click();
   await p.waitForTimeout(500);
-  ok(sql(`SELECT hasta IS NULL FROM sugerencias_cerradas WHERE tienda_id='${gastro.id}'`) === 't', '«Ya la uso» queda para siempre');
+  ok(sql(`SELECT hasta IS NULL FROM sugerencias_cerradas WHERE tienda_id='${gastro.id}'`) === 't', '«Ya la uso» queda para siempre (Gratis)');
   sql(`DELETE FROM sugerencias_cerradas WHERE tienda_id='${gastro.id}'`);
-  // Apagar las sugerencias desde la tarjeta: todas, igual que el interruptor.
-  await p.reload(); await p.waitForLoadState('networkidle'); await tarjeta(p).waitFor({ timeout: 8000 }).catch(() => {});
-  await tarjeta(p).getByRole('button', { name: 'Ocultar sugerencia' }).click();
-  await p.getByRole('menuitem', { name: 'Apagar las sugerencias' }).click();
-  ok(!(await p.locator('.sug').count()), 'se va en el acto al apagarlas');
-  await p.waitForTimeout(800);
-  ok(sql(`SELECT sugerencias_apagadas FROM tiendas WHERE id='${gastro.id}'`) === 't', 'apagarlas desde la tarjeta apaga el interruptor');
-  sql(`UPDATE tiendas SET sugerencias_apagadas=false WHERE id='${gastro.id}'`);
+  ok(!(await p.getByRole('menuitem', { name: 'Apagar las sugerencias' }).count()), 'la tarjeta no ofrece apagarlas todas');
+  // En Gratis el interruptor no está, y lo apagado de antes no cuenta.
+  sql(`UPDATE tiendas SET sugerencias_apagadas=true WHERE id='${gastro.id}'`);
+  await p.goto('/panel/configuracion?tab=avisos'); await p.waitForLoadState('networkidle');
+  ok(!(await p.getByRole('switch', { name: 'Sugerencias' }).count()), 'en Gratis no hay interruptor');
+  await p.goto('/panel'); await p.waitForLoadState('networkidle'); await tarjeta(p).waitFor({ timeout: 8000 }).catch(() => {});
+  ok(await tarjeta(p).isVisible(), 'en Gratis, apagada de antes, se ve igual');
+  sql(`UPDATE tiendas SET sugerencias_apagadas=false, plan='emprende' WHERE id='${gastro.id}'`);
   // Interruptor de Configuración.
   await p.goto('/panel/configuracion?tab=avisos'); await p.waitForLoadState('networkidle');
   const sw = p.getByRole('switch', { name: 'Sugerencias' });
-  ok(await sw.isVisible(), 'interruptor en Configuración › Notificaciones');
+  ok(await sw.isVisible(), 'con plan pago, interruptor en Configuración › Notificaciones');
   ok((await sw.getAttribute('aria-checked')) === 'true', 'arranca prendido');
   await sw.scrollIntoViewIfNeeded();
   await p.screenshot({ path: `${CAP}/ajustes-375-light.png` });
@@ -108,7 +108,7 @@ for (const tema of ['light', 'dark']) {
   ok(sql(`SELECT sugerencias_apagadas FROM tiendas WHERE id='${gastro.id}'`) === 't', 'apagar se guarda en el servidor');
   await p.goto('/panel'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(800);
   ok(!(await p.locator('.sug').count()), 'apagada en Ajustes no se ve');
-  sql(`UPDATE tiendas SET sugerencias_apagadas=false WHERE id='${gastro.id}'`);
+  sql(`UPDATE tiendas SET sugerencias_apagadas=false, plan='gratis' WHERE id='${gastro.id}'`);
   // Tienda pública y checkout: nunca.
   for (const ruta of [`/t/${gastro.slug}`, `/t/${gastro.slug}/carrito`, `/t/${gastro.slug}/checkout`]) {
     await p.goto(ruta); await p.waitForLoadState('networkidle');

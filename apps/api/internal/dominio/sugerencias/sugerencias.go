@@ -4,8 +4,11 @@
 // Caigo para lugares, a las tiendas de gastronomía y bebidas.
 //
 // Se usa sólo el rubro que cargó la tienda, en esta base: no se consulta a otra app ni a Clerk, y no
-// sale ningún dato. Se apaga en Ajustes (sugerencias_apagadas) o con «Ya la uso» (prender el
-// interruptor lo deshace), y todo junto con SUGERENCIAS_ACTIVAS=false (el valor por defecto).
+// sale ningún dato. Vienen prendidas. Cada una se saca en cualquier plan desde la tarjeta («Ya la uso /
+// No me interesa», el retiro gratuito del art. 27 de la Ley 25.326, u «Ocultar por 30 días»); apagarlas
+// todas (sugerencias_apagadas, el interruptor de Configuración) es sólo de los planes pagos (pedido de
+// Nahuel, 26/11/2026): en Gratis, o en la prueba, el interruptor no está y lo apagado antes no cuenta.
+// Todo junto se apaga con SUGERENCIAS_ACTIVAS=false (el valor por defecto del código).
 package sugerencias
 
 import (
@@ -56,7 +59,9 @@ var Catalogo = []Sugerencia{{
 	// «tus eventos» para que, si corta, no quede una viuda.
 	Titulo: "Sumá gente nueva con tus\u00a0eventos",
 	CTA:    "Publicalos en Caigo",
-	URL:    "https://lugares.caigo.com.ar/?utm_source=tulocalweb&utm_medium=sugerencia&utm_content=tlw-caigo",
+	// El alta del lugar: sin sesión, /registro lleva a /ingresar (Google, Apple o mail; la primera vez
+	// crea la cuenta) y vuelve a registrar el lugar. El hook de Caigo guarda el utm antes (caigo_origen).
+	URL:    "https://lugares.caigo.com.ar/registro?utm_source=tulocalweb&utm_medium=sugerencia&utm_content=tlw-caigo",
 	Imagen: "/sugerencias/caigo-lugares-mini-v1.jpg",
 	Banner: "/sugerencias/caigo-lugares-banner-v1.jpg",
 	Color:  "#15131C",
@@ -88,6 +93,7 @@ type Estado struct {
 	AltaLista  bool // terminó el onboarding
 	Productos  bool // tiene al menos un producto
 	Apagadas   bool
+	Pago       bool // plan pago (Emprende, Crece o Negocio); la prueba de 14 días es Gratis
 	Demo       bool
 	Cerrada    bool
 	Cerradas   map[string]*time.Time // por marca: hasta cuándo (nil: para siempre)
@@ -105,7 +111,7 @@ func porID(id string) (Sugerencia, bool) {
 // Elegir la sugerencia para ese estado, o nil.
 func Elegir(e Estado, ahora time.Time) *Sugerencia {
 	switch {
-	case !e.ActivasEnv, e.Mirada, e.Demo, e.Cerrada, e.Apagadas:
+	case !e.ActivasEnv, e.Mirada, e.Demo, e.Cerrada, e.Apagadas && e.Pago:
 		return nil
 	case e.Rol != "duenio" && e.Rol != "admin":
 		return nil
@@ -155,9 +161,9 @@ func leer(ctx context.Context, t pgx.Tx, tiendaID string, ahora time.Time) (Esta
 		return e, err
 	}
 	if err := t.QueryRow(ctx, `SELECT rubro, creada_en, onboarding_terminado_en IS NOT NULL, sugerencias_apagadas, demo,
-			cerrada_en IS NOT NULL, EXISTS (SELECT 1 FROM productos p WHERE p.tienda_id = t.id)
+			cerrada_en IS NOT NULL, EXISTS (SELECT 1 FROM productos p WHERE p.tienda_id = t.id), plan <> 'gratis'
 		FROM tiendas t WHERE id = $1`, tiendaID).
-		Scan(&e.Rubro, &e.CreadaEn, &e.AltaLista, &e.Apagadas, &e.Demo, &e.Cerrada, &e.Productos); err != nil {
+		Scan(&e.Rubro, &e.CreadaEn, &e.AltaLista, &e.Apagadas, &e.Demo, &e.Cerrada, &e.Productos, &e.Pago); err != nil {
 		return e, err
 	}
 	filas, err := t.Query(ctx, `SELECT marca, hasta FROM sugerencias_cerradas WHERE tienda_id = $1`, tiendaID)
@@ -257,19 +263,26 @@ func Aplica(rubro string) bool {
 	return slices.ContainsFunc(Reglas, func(r Regla) bool { return slices.Contains(r.Rubros, rubro) })
 }
 
+// ErrSinPlanPago: el interruptor es de los planes pagos (Gratis y la prueba no lo tienen).
+var ErrSinPlanPago = errors.New("sugerencias: el interruptor viene con los planes pagos")
+
 // Prendidas dice si el interruptor «Sugerencias» está prendido, o nil si a esa tienda no le toca
 // ninguna (su rubro no está en Reglas, o es la demo): así no se muestra un interruptor que promete
-// algo que nunca aparece.
+// algo que nunca aparece. Sin plan pago, nil y ErrSinPlanPago (el interruptor tampoco se muestra).
 func Prendidas(ctx context.Context, pool tx, tiendaID string) (*bool, error) {
 	var v *bool
 	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
 		var rubro string
-		var demo bool
-		if err := t.QueryRow(ctx, `SELECT rubro, demo FROM tiendas WHERE id = $1`, tiendaID).Scan(&rubro, &demo); err != nil {
+		var demo, pago bool
+		if err := t.QueryRow(ctx, `SELECT rubro, demo, plan <> 'gratis' FROM tiendas WHERE id = $1`, tiendaID).
+			Scan(&rubro, &demo, &pago); err != nil {
 			return err
 		}
 		if demo || !Aplica(rubro) {
 			return nil
+		}
+		if !pago {
+			return ErrSinPlanPago
 		}
 		p, err := prendidas(ctx, t, tiendaID)
 		v = &p

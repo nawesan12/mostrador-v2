@@ -14,14 +14,14 @@ struct SugerenciaLista: Equatable {
 /// rubro de la tienda, debajo de las acciones y de «Para hacer hoy». Viene de /v1/panel/sugerencia, que
 /// las apps viejas no llaman. Inicio la pide aparte del tablero (sin async let), una vez por tienda, y
 /// trae la imagen antes: si no hay sugerencia, si falla o si la imagen no baja, no se dibuja nada. La
-/// cruz abre «Ocultar por 30 días», «No mostrarla más» (esta marca, para siempre) y «Apagar las
-/// sugerencias» (todas, como el interruptor de Cuenta); al elegir se va en el acto y el pedido sale atrás.
+/// cruz abre «Ocultar por 30 días» y «Ya la uso / No me interesa» (esta marca, para siempre), en todos
+/// los planes; al elegir se va en el acto y el pedido sale atrás. Apagarlas todas es el interruptor de
+/// Cuenta, que sólo está con un plan pago.
 struct TarjetaSugerencia: View {
     var sugerencia: Sugerencia
     var imagen: UIImage
     var paleta: PaletaTienda
     var cerrar: (_ hasta: String) -> Void
-    var apagar: () -> Void
     @Environment(Estado.self) private var estado
     @Environment(Navegacion.self) private var nav
 
@@ -58,8 +58,7 @@ struct TarjetaSugerencia: View {
 
             Menu {
                 Button("Ocultar por 30 días") { cerrar("30d") }
-                Button("No mostrarla más") { cerrar("siempre") }
-                Button("Apagar las sugerencias") { apagar() }
+                Button("Ya la uso / No me interesa") { cerrar("siempre") }
             } label: {
                 Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundStyle(C.texto3)
                     .frame(width: 44, height: 44).contentShape(Rectangle())

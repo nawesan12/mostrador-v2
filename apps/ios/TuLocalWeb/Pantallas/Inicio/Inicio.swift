@@ -96,8 +96,7 @@ struct Inicio: View {
             ParaHacerHoy(tablero: t, masViejo: masViejo, paleta: p, cero: cero)
             if let sug = sugerencia {
                 TarjetaSugerencia(sugerencia: sug.sugerencia, imagen: sug.imagen, paleta: p,
-                                  cerrar: { hasta in cerrarSugerencia(sug.sugerencia, hasta) },
-                                  apagar: { apagarSugerencias(sug) })
+                                  cerrar: { hasta in cerrarSugerencia(sug.sugerencia, hasta) })
                     .transition(.opacity)
             }
             DeUnVistazo(tablero: t, periodo: periodo, paleta: p) { editarMeta = true }
@@ -207,26 +206,9 @@ struct Inicio: View {
 
     private func cerrarSugerencia(_ s: Sugerencia, _ hasta: String) {
         withAnimation(Mov.toque) { sugerencia = nil }
-        // El aviso dice dónde se deshace (el interruptor «Sugerencias» de Cuenta).
-        estado.avisar(hasta == "siempre"
-            ? "No te la mostramos más. Se vuelve a prender en Más › Perfil, seguridad y tema"
-            : "La ocultamos por 30 días")
+        estado.avisar(hasta == "siempre" ? "Listo, no la vas a ver más" : "La ocultamos por 30 días")
         struct Cuerpo: Encodable { var hasta: String }
         Task { try? await estado.api.hacer("POST", "/v1/panel/sugerencia/\(s.id)/cerrar", Cuerpo(hasta: hasta)) }
-    }
-
-    /// Todas, como el interruptor de Cuenta. Si no se guarda, la tarjeta vuelve.
-    private func apagarSugerencias(_ l: SugerenciaLista) {
-        withAnimation(Mov.toque) { sugerencia = nil }
-        Task {
-            do {
-                try await estado.api.hacer("PUT", "/v1/panel/sugerencias/ajuste", Cuenta.AjusteSugerencias(activas: false))
-                estado.avisar("Sugerencias apagadas. Las prendés de nuevo en Más › Perfil, seguridad y tema")
-            } catch {
-                withAnimation(Mov.toque) { sugerencia = l }
-                estado.avisar("No pudimos apagar las sugerencias", ok: false)
-            }
-        }
     }
 
     // MARK: Datos

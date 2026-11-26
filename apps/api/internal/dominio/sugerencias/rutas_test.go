@@ -124,7 +124,25 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 		t.Fatalf("quedaron %d cierres de 30 días vencidos", vencidas)
 	}
 
-	// «Ya la uso»: para siempre.
+	// En Gratis (y en la prueba) el interruptor no está: GET null y PUT 403. Lo apagado antes de bajar de
+	// plan no cuenta; con un plan pago, sí.
+	if w := pedir("GET", "/v1/panel/sugerencias/ajuste", ""); !strings.Contains(w.Body.String(), `"activas":null`) {
+		t.Fatalf("en Gratis el interruptor se ve: %s", w.Body)
+	}
+	if w := pedir("PUT", "/v1/panel/sugerencias/ajuste", `{"activas":false}`); w.Code != 403 || !strings.Contains(w.Body.String(), "sugerencias_plan_pago") {
+		t.Fatalf("en Gratis el PUT del interruptor respondió %d %s", w.Code, w.Body)
+	}
+	sql(`UPDATE tiendas SET sugerencias_apagadas = true WHERE id = $1`, id)
+	if ver() == nil {
+		t.Fatal("en Gratis, con el interruptor apagado de antes, no la ve")
+	}
+	sql(`UPDATE tiendas SET plan = 'emprende' WHERE id = $1`, id)
+	if ver() != nil {
+		t.Fatal("con plan pago y el interruptor apagado la ve")
+	}
+	sql(`UPDATE tiendas SET plan = 'gratis', sugerencias_apagadas = false WHERE id = $1`, id)
+
+	// «Ya la uso / No me interesa» (en Gratis): para siempre.
 	if w := pedir("POST", "/v1/panel/sugerencia/tlw-caigo/cerrar", `{"hasta":"siempre"}`); w.Code != 204 {
 		t.Fatalf("siempre: %d", w.Code)
 	}
@@ -140,6 +158,8 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	if ver() != nil {
 		t.Fatal("un «30d» posterior pisó el «Ya la uso»")
 	}
+	// Desde acá, con plan pago (el interruptor es de los planes pagos).
+	sql(`UPDATE tiendas SET plan = 'emprende' WHERE id = $1`, id)
 	// Con todo el catálogo cerrado para siempre, el interruptor se ve apagado (no promete lo que no
 	// pasa) y prenderlo es la forma de deshacer el «Ya la uso».
 	ajuste := func() string {

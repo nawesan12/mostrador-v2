@@ -3,8 +3,9 @@
 	 * La sugerencia de la casa del Inicio (docs/laminas/sugerencia.html): otra app de Grupo Vimo
 	 * según el rubro. Va debajo de las acciones y de «Para hacer»; nunca en la tienda ni en el cobro.
 	 * Se pide al montarse: mientras carga, si falla, si viene null o si la imagen no carga, no se
-	 * dibuja nada (ni hueco ni mensaje). La cruz abre «Ocultar por 30 días», «No mostrarla más» (esta
-	 * marca, para siempre) y «Apagar las sugerencias» (todas: el retiro del art. 27, desde la tarjeta).
+	 * dibuja nada (ni hueco ni mensaje). La cruz abre «Ocultar por 30 días» y «Ya la uso / No me interesa»
+	 * (esta marca, para siempre: el retiro gratuito del art. 27), en todos los planes. Apagarlas todas es el
+	 * interruptor de Configuración › Notificaciones, que sólo está con un plan pago.
 	 */
 	import { onMount } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
@@ -43,42 +44,10 @@
 		// Optimista: desaparece en el acto, y el aviso dice dónde se deshace.
 		s = null;
 		menu = false;
-		ui.toast(
-			hasta === 'siempre'
-				? {
-						k: 'ok',
-						title: 'No te la mostramos más',
-						desc: 'Se vuelve a prender en Configuración › Notificaciones'
-					}
-				: {
-						k: 'ok',
-						title: 'La ocultamos por 30 días',
-						desc: 'Las sugerencias se manejan en Configuración › Notificaciones'
-					}
-		);
-	}
-
-	/** Todas, como el interruptor de Configuración › Notificaciones. Si no se guarda, la tarjeta vuelve. */
-	async function apagar() {
-		const antes = s;
-		if (!antes) return;
-		s = null;
-		menu = false;
-		const r = await fetch('/panel/sugerencia', {
-			method: 'PUT',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({ activas: false })
-		}).catch(() => null);
-		if (r?.ok) {
-			ui.toast({
-				k: 'ok',
-				title: 'Sugerencias apagadas',
-				desc: 'Las prendés de nuevo en Configuración › Notificaciones'
-			});
-		} else {
-			s = antes;
-			ui.toast({ k: 'err', title: 'No pudimos apagar las sugerencias', desc: 'Probá de nuevo.' });
-		}
+		ui.toast({
+			k: 'ok',
+			title: hasta === 'siempre' ? 'Listo, no la vas a ver más' : 'La ocultamos por 30 días'
+		});
 	}
 
 	function fuera(e: PointerEvent) {
@@ -140,10 +109,7 @@
 					>Ocultar por 30 días</button
 				>
 				<button type="button" role="menuitem" onclick={() => cerrar('siempre')}
-					>No mostrarla más</button
-				>
-				<button type="button" role="menuitem" onclick={() => void apagar()}
-					>Apagar las sugerencias</button
+					>Ya la uso / No me&nbsp;interesa</button
 				>
 			</div>
 		{/if}

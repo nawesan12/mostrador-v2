@@ -94,6 +94,8 @@ func (s *Servicio) Rutas(mux *http.ServeMux) {
 	// El interruptor existe sólo para quien puede ver la tarjeta: con SUGERENCIAS_ACTIVAS=false, para
 	// el equipo mirando la tienda, para quien no es dueña ni administración y para los rubros sin
 	// ninguna regla, GET responde {"activas": null} (las tres plataformas esconden el renglón) y PUT, 409.
+	// Sin plan pago, GET también responde null y PUT, 403 (sugerencias_plan_pago): las sugerencias vienen
+	// prendidas y sólo se apagan todas con un plan pago; cada una se saca gratis desde la tarjeta.
 	sinAjuste := func(r *http.Request) bool {
 		ses, _ := cuentas.SesionDe(r)
 		return !s.Activas || ses.Mirada || (ses.Rol != "duenio" && ses.Rol != "admin")
@@ -104,7 +106,7 @@ func (s *Servicio) Rutas(mux *http.ServeMux) {
 			return
 		}
 		v, err := Prendidas(r.Context(), s.Pool, id)
-		if err != nil {
+		if err != nil && !errors.Is(err, ErrSinPlanPago) {
 			problema.Escribir(w, problema.Interno())
 			return
 		}
@@ -121,7 +123,10 @@ func (s *Servicio) Rutas(mux *http.ServeMux) {
 			problema.Escribir(w, sinSugerencias)
 			return
 		}
-		if v, err := Prendidas(r.Context(), s.Pool, id); err != nil {
+		if v, err := Prendidas(r.Context(), s.Pool, id); errors.Is(err, ErrSinPlanPago) {
+			problema.Escribir(w, ProblemaSinPlanPago())
+			return
+		} else if err != nil {
 			problema.Escribir(w, problema.Interno())
 			return
 		} else if v == nil {
@@ -134,4 +139,11 @@ func (s *Servicio) Rutas(mux *http.ServeMux) {
 		}
 		escribir(w, b)
 	}))
+}
+
+// ProblemaSinPlanPago: el PUT del interruptor en Gratis o en la prueba (403).
+func ProblemaSinPlanPago() *problema.Problema {
+	p := problema.SinPermiso("Apagar todas las sugerencias viene con los planes pagos. Cada una la podés sacar desde la tarjeta, con «Ya la uso / No me interesa».")
+	p.Codigo, p.Titulo = "sugerencias_plan_pago", "Hace falta un plan pago"
+	return p
 }
