@@ -40,8 +40,12 @@ struct TarjetaSugerencia: View {
                         Text(sugerencia.sello).estilo(.footnoteFuerte).foregroundStyle(C.texto2)
                         Text(Formato.sinViudas(sugerencia.titulo)).estilo(Estilo(tamano: 15, peso: .semibold, relativo: .subheadline))
                             .foregroundStyle(C.texto).fixedSize(horizontal: false, vertical: true)
-                        Text("\(sugerencia.cta) →").estilo(Estilo(tamano: 14, peso: .bold, relativo: .footnote))
-                            .foregroundStyle(paleta.tinta)
+                        // La flecha es un dibujo: VoiceOver lee sólo el texto (como el ícono de la web).
+                        HStack(spacing: 4) {
+                            Text(sugerencia.cta).estilo(Estilo(tamano: 14, peso: .bold, relativo: .footnote))
+                            Image(systemName: "arrow.right").font(.system(size: 12, weight: .bold)).accessibilityHidden(true)
+                        }
+                        .foregroundStyle(paleta.tinta)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -49,8 +53,8 @@ struct TarjetaSugerencia: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // Un solo botón, igual que en Android (Role.Button).
             .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isLink)
 
             Menu {
                 Button("Ocultar por 30 días") { cerrar("30d") }

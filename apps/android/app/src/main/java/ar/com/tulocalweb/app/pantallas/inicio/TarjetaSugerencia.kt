@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -73,7 +74,11 @@ fun TarjetaSugerencia(sugerencia: Sugerencia, imagen: ImageBitmap, paleta: Palet
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Texto(sugerencia.sello, Estilo.footnoteFuerte, C.texto2)
                 Texto(sugerencia.titulo, Estilo(15f, Peso.semibold), C.texto)
-                Texto("${sugerencia.cta} →", Estilo(14f, Peso.bold), paleta.tinta)
+                // La flecha es un dibujo: TalkBack lee sólo el texto (como el ícono de la web).
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Texto(sugerencia.cta, Estilo(14f, Peso.bold), paleta.tinta)
+                    Icono("arrow.right", 12f, paleta.tinta, Modifier.clearAndSetSemantics {})
+                }
             }
         }
         Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
