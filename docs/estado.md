@@ -10,6 +10,12 @@ Plan: `~/Trabajo/vimo/planes/promos-cruzadas-produccion-corregido.md`. TLW sugie
   equipo, demo, cuenta < 14 días, sin productos, alta sin terminar, cerrada o apagada), `POST …/{id}/cerrar` (30d |
   siempre), `POST …/{id}/clic`, `GET|PUT /v1/panel/sugerencias/ajuste`. Catálogo con lista blanca de marcas y dominios.
   `SUGERENCIAS_ACTIVAS=true` en `api.conf` las prende; por defecto apagadas.
+  - Prender el interruptor (de apagado a prendido) borra los cierres; un «Ya la uso» no lo pisa un «30d» posterior.
+  - Métricas (`app.sugerencias_metricas`): una vista y un clic **por tienda cada 24 h** (auth.intentos), sólo si esa
+    tienda ve esa tarjeta. El CTR es tiendas que tocaron / tiendas que la vieron.
+  - Retención de `sugerencias_cerradas`: los «30d» vencidos se borran al leer el estado de la tienda; los «Ya la uso»
+    quedan hasta que se prende el interruptor o se purga la tienda. Pendiente: una tienda que no vuelve a entrar
+    conserva su «30d» vencido hasta la purga (sumarlo al mantenimiento del worker si importa).
 - **Web:** `TarjetaSugerencia.svelte` debajo de «Para hacer»; imágenes en `/sugerencias/<archivo>-vN.jpg` (un año de
   caché: si cambia la foto, cambia el nombre en `src/lib/sugerencias/` y en el catálogo). Interruptor en
   Configuración › Notificaciones. Privacidad v2.10 (actualizar «Vigente desde» al día que se prenda).

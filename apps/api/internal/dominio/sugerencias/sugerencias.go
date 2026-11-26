@@ -147,9 +147,14 @@ func (s *Servicio) ahora() time.Time {
 }
 
 // leer el estado dentro de una transacción ya abierta (EnTienda). Alcanza con saber si hay un
-// producto (EXISTS sobre el índice por tienda), no cuántos.
-func leer(ctx context.Context, t pgx.Tx, tiendaID string) (Estado, error) {
+// producto (EXISTS sobre el índice por tienda), no cuántos. Antes borra los «Ocultar por 30 días» ya
+// vencidos: no sirven más y no se guardan (art. 4 inc. 7 de la Ley 25.326).
+func leer(ctx context.Context, t pgx.Tx, tiendaID string, ahora time.Time) (Estado, error) {
 	e := Estado{Cerradas: map[string]*time.Time{}}
+	if _, err := t.Exec(ctx, `DELETE FROM sugerencias_cerradas WHERE tienda_id = $1 AND hasta IS NOT NULL AND hasta <= $2`,
+		tiendaID, ahora); err != nil {
+		return e, err
+	}
 	if err := t.QueryRow(ctx, `SELECT rubro, creada_en, onboarding_terminado_en IS NOT NULL, sugerencias_apagadas, demo,
 			cerrada_en IS NOT NULL, EXISTS (SELECT 1 FROM productos p WHERE p.tienda_id = t.id)
 		FROM tiendas t WHERE id = $1`, tiendaID).
@@ -180,7 +185,7 @@ func Mostrar(ctx context.Context, pool tx, tiendaID string, ses Sesion, activas 
 	}
 	var g *Sugerencia
 	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
-		e, err := leer(ctx, t, tiendaID)
+		e, err := leer(ctx, t, tiendaID, ahora)
 		if err != nil {
 			return err
 		}
@@ -344,7 +349,7 @@ func Clic(ctx context.Context, pool tx, tiendaID, id string, ses Sesion, activas
 		return nil
 	}
 	return pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
-		e, err := leer(ctx, t, tiendaID)
+		e, err := leer(ctx, t, tiendaID, ahora)
 		if err != nil {
 			return err
 		}

@@ -118,6 +118,11 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	if ver() == nil {
 		t.Fatal("no volvió a los 31 días")
 	}
+	var vencidas int
+	_ = admin.QueryRow(ctx, `SELECT count(*) FROM sugerencias_cerradas WHERE tienda_id = $1`, id).Scan(&vencidas)
+	if vencidas != 0 {
+		t.Fatalf("quedaron %d cierres de 30 días vencidos", vencidas)
+	}
 
 	// «Ya la uso»: para siempre.
 	if w := pedir("POST", "/v1/panel/sugerencia/tlw-caigo/cerrar", `{"hasta":"siempre"}`); w.Code != 204 {
