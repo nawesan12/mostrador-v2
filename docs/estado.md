@@ -18,7 +18,14 @@ Plan: `~/Trabajo/vimo/planes/promos-cruzadas-produccion-corregido.md`. TLW sugie
     conserva su «30d» vencido hasta la purga (sumarlo al mantenimiento del worker si importa).
 - **Web:** `TarjetaSugerencia.svelte` debajo de «Para hacer»; imágenes en `/sugerencias/<archivo>-vN.jpg` (un año de
   caché: si cambia la foto, cambia el nombre en `src/lib/sugerencias/` y en el catálogo). Interruptor en
-  Configuración › Notificaciones. Privacidad v2.10 (actualizar «Vigente desde» al día que se prenda).
+  Configuración › Notificaciones.
+- **Privacidad v2.10, sin publicar:** sale en el mismo deploy que pone `SUGERENCIAS_ACTIVAS=true` (plan, l. 68), no
+  antes: publicada con las sugerencias apagadas explica algo que nadie ve y la fecha de vigencia queda falsa. Ese día,
+  en `apps/web/src/lib/legales.ts` (privacidad): chips `Vigente desde el <día que se prenden>` y `Versión 2.10`, y en
+  «4. Para qué los usamos», después del primer párrafo, este:
+  > Dentro del panel y de la app te podemos sugerir otras apps de Grupo Vimo según el rubro que cargaste. Para eso no
+  > sale ningún dato tuyo de esta app. Las apagás en Ajustes (en el panel, Configuración › Notificaciones; en la app,
+  > Cuenta).
 - **Apps:** `TarjetaSugerencia.swift`/`.kt` en el Inicio y «Sugerencias» en Cuenta. Sin compilar Android todavía.
 - Pendiente aparte: `TestCuponesCrearPausarDuplicarYMinimo` ya fallaba en main.
 
