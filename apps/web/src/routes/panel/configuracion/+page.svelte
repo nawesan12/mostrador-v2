@@ -537,13 +537,6 @@
 				</div>
 			{:else if tab === 'avisos'}
 				<div class="tarjeta lista">
-					{#if !demo}
-						<p class="nota-real">
-							Qué te avisamos y por dónde se elige en
-							<a href={resolve('/panel/[seccion]', { seccion: 'notificaciones' })}>Notificaciones</a
-							>.
-						</p>
-					{/if}
 					{#if data.sugerencias !== null}
 						<div class="opcion">
 							<span class="o-txt"
@@ -569,6 +562,14 @@
 							/>
 						</div>
 					{/each}
+					<!-- Al pie: la fila de arriba se elige acá; los avisos, en otra pantalla. -->
+					{#if !demo}
+						<p class="nota-real">
+							Los avisos por mail y al celular se eligen en
+							<a href={resolve('/panel/[seccion]', { seccion: 'notificaciones' })}>Notificaciones</a
+							>.
+						</p>
+					{/if}
 				</div>
 			{:else if tab === 'cobros'}
 				<form
@@ -1099,6 +1100,10 @@
 		line-height: 1.45;
 		color: var(--mu);
 		text-wrap: pretty;
+	}
+	/* Al pie de una fila, el borde de la fila la separa. */
+	.opcion + .nota-real {
+		margin: 10px 0 0;
 	}
 	.nota-real a {
 		color: var(--terracota);
