@@ -717,91 +717,100 @@
 			<div class="p-pie"></div>
 		</div>
 
-		{@render paraHacer(false)}
+		<!-- Sugerencia de la casa: debajo de «Para hacer», en su misma celda (ver .pila). -->
+		<div class="pila">
+			{@render paraHacer(false)}
+			<TarjetaSugerencia />
+		</div>
 	{/if}
 
-	<!-- Sugerencia de la casa: debajo de las acciones y de «Para hacer»; sólo en el Inicio. -->
-	<TarjetaSugerencia />
-
-	{#if !mide}
-		<div class="tarjeta col">
-			<div class="fila-cab">
-				<div class="titulo">Visitas de tu tienda</div>
-				{#if visitas?.desde}<span class="nota">sin cookies</span>{/if}
+	<div class="pila">
+		<!-- Sin pedidos, «Para empezar» ocupa dos columnas: la sugerencia va arriba de la que sigue. -->
+		{#if sinPedidos}<TarjetaSugerencia />{/if}
+		{#if !mide}
+			<div class="tarjeta col">
+				<div class="fila-cab">
+					<div class="titulo">Visitas de tu tienda</div>
+					{#if visitas?.desde}<span class="nota">sin cookies</span>{/if}
+				</div>
+				{#if visitas?.desde}
+					<div class="visitas">
+						{#each visitasPeriodos as v (v.label)}
+							<div class="vi">
+								<span class="vi-l">{v.label}</span>
+								<span class="vi-n">{v.actual.toLocaleString('es-AR')}</span>
+								<span class="vi-d" class:sube={!!v.delta} class:baja={v.delta?.startsWith('−')}
+									>{v.delta ?? v.sin}</span
+								>
+							</div>
+						{/each}
+					</div>
+					<div class="paginas">
+						{#each visitas.paginas as p (p.pagina)}
+							<div>
+								<span class="pg-n">{PAGINAS[p.pagina] ?? p.pagina}</span><span class="pg-v"
+									>{plural(p.vistas, 'vista', 'vistas')}</span
+								>
+							</div>
+						{:else}
+							<div><span class="pg-n">Sin visitas en este período</span></div>
+						{/each}
+					</div>
+					<p class="vi-pie">
+						Una visita es una persona distinta en el día. Medimos desde el {fechaCorta(
+							visitas.desde
+						)}.
+					</p>
+				{:else}
+					<div class="sin-dato">
+						<img src="/hornero/grafico.webp" alt="" width="72" height="72" />
+						<p>
+							Todavía no entró nadie a tu tienda. Contamos cada visita sin cookies: compartí el link
+							y las vas a ver acá.
+						</p>
+					</div>
+					<button type="button" class="b-borde abajo" onclick={compartir}
+						>Compartir mi tienda</button
+					>
+				{/if}
 			</div>
-			{#if visitas?.desde}
-				<div class="visitas">
-					{#each visitasPeriodos as v (v.label)}
-						<div class="vi">
-							<span class="vi-l">{v.label}</span>
-							<span class="vi-n">{v.actual.toLocaleString('es-AR')}</span>
-							<span class="vi-d" class:sube={!!v.delta} class:baja={v.delta?.startsWith('−')}
-								>{v.delta ?? v.sin}</span
-							>
-						</div>
-					{/each}
+		{:else}
+			<div class="tarjeta col">
+				<div class="fila-cab">
+					<div class="titulo">Ahora en tu tienda</div>
+					<span class="vivo"
+						><span class="v-punto"><span use:anim={{ t: 'pulse' }}></span><span></span></span>En
+						vivo</span
+					>
+				</div>
+				<div class="grande">
+					<span class="g-n">{Math.max(0, enVivo)}</span><span class="g-l">personas mirando</span>
+				</div>
+				<div class="barras" aria-hidden="true">
+					{#each barras as b, i (i)}<span style:height="{b.h}%" style:background={b.c}
+						></span>{/each}
 				</div>
 				<div class="paginas">
-					{#each visitas.paginas as p (p.pagina)}
+					{#each t.enVivo.paginas as p (p.nombre)}
 						<div>
-							<span class="pg-n">{PAGINAS[p.pagina] ?? p.pagina}</span><span class="pg-v"
-								>{plural(p.vistas, 'vista', 'vistas')}</span
+							<span class="pg-n">{p.nombre}</span><span class="pg-v"
+								>{p.personas + (data.demo ? tick % 3 : 0)}</span
 							>
 						</div>
-					{:else}
-						<div><span class="pg-n">Sin visitas en este período</span></div>
 					{/each}
 				</div>
-				<p class="vi-pie">
-					Una visita es una persona distinta en el día. Medimos desde el {fechaCorta(
-						visitas.desde
-					)}.
-				</p>
-			{:else}
-				<div class="sin-dato">
-					<img src="/hornero/grafico.webp" alt="" width="72" height="72" />
-					<p>
-						Todavía no entró nadie a tu tienda. Contamos cada visita sin cookies: compartí el link y
-						las vas a ver acá.
-					</p>
-				</div>
-				<button type="button" class="b-borde abajo" onclick={compartir}>Compartir mi tienda</button>
-			{/if}
-		</div>
-	{:else}
-		<div class="tarjeta col">
-			<div class="fila-cab">
-				<div class="titulo">Ahora en tu tienda</div>
-				<span class="vivo"
-					><span class="v-punto"><span use:anim={{ t: 'pulse' }}></span><span></span></span>En vivo</span
-				>
-			</div>
-			<div class="grande">
-				<span class="g-n">{Math.max(0, enVivo)}</span><span class="g-l">personas mirando</span>
-			</div>
-			<div class="barras" aria-hidden="true">
-				{#each barras as b, i (i)}<span style:height="{b.h}%" style:background={b.c}></span>{/each}
-			</div>
-			<div class="paginas">
-				{#each t.enVivo.paginas as p (p.nombre)}
-					<div>
-						<span class="pg-n">{p.nombre}</span><span class="pg-v"
-							>{p.personas + (data.demo ? tick % 3 : 0)}</span
-						>
+				{#if t.enVivo.carritos}
+					<div class="pie">
+						<div class="armando">
+							<b>{plural(t.enVivo.carritos, 'carrito', 'carritos')}</b>
+							armándose ahora{#if t.enVivo.carritosMonto !== undefined}&nbsp;por
+								<b>{pesos(t.enVivo.carritosMonto)}</b>{/if}
+						</div>
 					</div>
-				{/each}
+				{/if}
 			</div>
-			{#if t.enVivo.carritos}
-				<div class="pie">
-					<div class="armando">
-						<b>{plural(t.enVivo.carritos, 'carrito', 'carritos')}</b>
-						armándose ahora{#if t.enVivo.carritosMonto !== undefined}&nbsp;por
-							<b>{pesos(t.enVivo.carritosMonto)}</b>{/if}
-					</div>
-				</div>
-			{/if}
-		</div>
-	{/if}
+		{/if}
+	</div>
 
 	<!-- Con la API, sin cobros hoy la caja es un cero: «Cobrar en el local» ya está en los accesos. -->
 	{#if t.caja && (mide || t.caja.total || t.caja.medios.length)}
@@ -1441,6 +1450,27 @@
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		grid-auto-flow: row dense;
 		gap: 18px;
+	}
+	/* A tres columnas la sugerencia comparte la celda con la tarjeta de arriba: aparece sola (se pide
+	   al montarse) y no puede correr la grilla ni dejar una tarjeta sola en una fila nueva. La tarjeta
+	   llena la celda y la sugerencia va a su medida. A dos columnas y en el celular la pila se
+	   disuelve: cada una es su propia celda (a dos columnas una pila alta estiraba la vecina). */
+	.pila {
+		display: contents;
+	}
+	@media (min-width: 1100px) {
+		.pila {
+			min-width: 0;
+			display: flex;
+			flex-direction: column;
+			gap: 18px;
+		}
+		.pila > .tarjeta {
+			flex: 1 1 auto;
+		}
+		.pila > :global(.sug) {
+			flex: none;
+		}
 	}
 	.tarjeta {
 		border-radius: 24px;
@@ -2476,6 +2506,10 @@
 		}
 		/* En el celular, lo que hay que hacer va antes que los números. */
 		.urgente {
+			order: -1;
+		}
+		/* Si «Para hacer hoy» sube, la sugerencia sube con ella, justo debajo (como en las apps). */
+		.pila:has(> .urgente) > :global(.sug) {
 			order: -1;
 		}
 		.pedido {

@@ -264,9 +264,6 @@
 			bottom: 12px;
 			right: 8px;
 		}
-		.sug {
-			align-self: start;
-		}
 		.menu {
 			bottom: 56px;
 		}
