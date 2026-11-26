@@ -40,6 +40,10 @@ Plan: `~/Trabajo/vimo/planes/promos-cruzadas-produccion-corregido.md`. TLW sugie
   sugerencias» (todas, el retiro del art. 27 desde la misma comunicación).
 - **Lámina aprobada por Nahuel el 26/11/2026** («sí, están buenas»), con el sello «De Grupo Vimo» y los textos
   finales. Integrada a main y desplegada apagada ese día.
+- **Desplegado el 26/11/2026 (2fa0971e):** API, worker y web con `scripts/desplegar-vps.sh`, migración 00099. Copia
+  previa: `/var/backups/tulocalweb/antes-sugerencias-202611260417.sql.gz`. `SUGERENCIAS_ACTIVAS` no está en `api.conf`.
+  iOS build 2611260127 (grupos internos; externos, mandada a revisión); Android corrida 45754594466 en verde (el
+  `.aab` no se subió a Play).
 - **Rubros (26/11/2026):** del lado de Tengo Libre → TLW se sacó `salud` (lista explícita `RubrosTLW` en su
   `reglas.go`); acá TLW → Caigo sigue sólo para `gastronomia` y `bebidas`.
 - **Requisitos para prender `SUGERENCIAS_ACTIVAS`** (ninguno está hecho):
