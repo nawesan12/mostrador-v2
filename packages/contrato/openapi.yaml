@@ -566,7 +566,8 @@ paths:
       operationId: sugerencia
       summary: >-
         La sugerencia de la casa del Inicio (otra app de Grupo Vimo según el rubro), o null. Siempre 200;
-        null para quien no es dueña ni administración, y con SUGERENCIAS_ACTIVAS=false.
+        null para quien no es dueña ni administración, y con SUGERENCIAS_ACTIVAS=false. No cuenta la vista
+        (la cuenta POST …/{id}/vista).
       responses:
         '200':
           description: La sugerencia o null
@@ -612,6 +613,18 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
         '204': { description: Sumado }
+        '404': { $ref: '#/components/responses/Problema' }
+  /v1/panel/sugerencia/{id}/vista:
+    post:
+      operationId: vistaSugerencia
+      summary: Suma una vez mostrada al contador del día (sin tienda ni persona).
+      description: >-
+        La mandan la web y las apps recién cuando la tarjeta quedó dibujada (el GET no cuenta). Con las mismas
+        condiciones que el clic: sólo si esa tienda ve hoy esa sugerencia, y una vez por tienda cada 24 h.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Sumada }
         '404': { $ref: '#/components/responses/Problema' }
   /v1/panel/sugerencias/ajuste:
     get:

@@ -88,7 +88,10 @@
 					width="72"
 					height="72"
 					style:background={s.color}
-					onload={() => (lista = true)}
+					onload={() => {
+						lista = true;
+						if (s) mandar({ accion: 'vista', id: s.id });
+					}}
 					onerror={() => (s = null)}
 				/>
 			</picture>

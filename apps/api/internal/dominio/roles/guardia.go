@@ -167,6 +167,7 @@ var Rutas = map[string]Permiso{
 	"GET /v1/panel/promos/metricas":                        Tienda, // las ventanas de Mi tienda › Promociones
 	"POST /v1/panel/sugerencia/{id}/cerrar":                Tienda, // sugerencias de la casa del Inicio
 	"POST /v1/panel/sugerencia/{id}/clic":                  Tienda,
+	"POST /v1/panel/sugerencia/{id}/vista":                 Tienda,
 	"GET /v1/panel/sugerencias/ajuste":                     Tienda,
 	"PUT /v1/panel/sugerencias/ajuste":                     Tienda,
 	"GET /v1/panel/mi-tienda":                              Tienda,

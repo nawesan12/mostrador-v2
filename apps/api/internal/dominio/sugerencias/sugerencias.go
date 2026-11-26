@@ -11,7 +11,6 @@ package sugerencias
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"slices"
 	"strings"
 	"time"
@@ -177,8 +176,8 @@ func leer(ctx context.Context, t pgx.Tx, tiendaID string, ahora time.Time) (Esta
 	return e, filas.Err()
 }
 
-// Mostrar elige la sugerencia de la tienda y cuenta la vista (una vez por tienda y ventana), todo en
-// una sola transacción. Si contar falla, se muestra igual: la cuenta va en un savepoint aparte.
+// Mostrar elige la sugerencia de la tienda. No cuenta la vista: la cuenta Vista, que la web y las apps
+// mandan recién cuando la tarjeta quedó dibujada (con la imagen ya bajada).
 func Mostrar(ctx context.Context, pool tx, tiendaID string, ses Sesion, activas bool, ahora time.Time) (*Sugerencia, error) {
 	if !activas || ses.Mirada {
 		return nil, nil
@@ -190,20 +189,7 @@ func Mostrar(ctx context.Context, pool tx, tiendaID string, ses Sesion, activas 
 			return err
 		}
 		e.Rol, e.Mirada, e.ActivasEnv = ses.Rol, ses.Mirada, activas
-		if g = Elegir(e, ahora); g == nil {
-			return nil
-		}
-		sp, err := t.Begin(ctx)
-		if err == nil {
-			if err = contarUnaVez(ctx, sp, tiendaID, g.ID, false, ahora); err == nil {
-				err = sp.Commit(ctx)
-			} else {
-				_ = sp.Rollback(ctx)
-			}
-		}
-		if err != nil {
-			slog.Warn("sugerencias: no se sumó la vista", "error", err)
-		}
+		g = Elegir(e, ahora)
 		return nil
 	})
 	if err != nil {
@@ -358,6 +344,17 @@ type Sesion struct {
 // apagada, mirando como equipo, con otro rubro o con la tarjeta cerrada no escribe nada. Una vez por
 // tienda y ventana (UnaVezCada).
 func Clic(ctx context.Context, pool tx, tiendaID, id string, ses Sesion, activas bool, ahora time.Time) error {
+	return contarSiLaVe(ctx, pool, tiendaID, id, ses, activas, true, ahora)
+}
+
+// Vista suma una vez mostrada, con las mismas condiciones que Clic. La mandan la web (al cargar la
+// imagen) y las apps (al aparecer la tarjeta): una recarga del Inicio o una imagen que no bajó no
+// cuentan.
+func Vista(ctx context.Context, pool tx, tiendaID, id string, ses Sesion, activas bool, ahora time.Time) error {
+	return contarSiLaVe(ctx, pool, tiendaID, id, ses, activas, false, ahora)
+}
+
+func contarSiLaVe(ctx context.Context, pool tx, tiendaID, id string, ses Sesion, activas, clic bool, ahora time.Time) error {
 	if _, ok := porID(id); !ok {
 		return ErrNoExiste
 	}
@@ -373,7 +370,7 @@ func Clic(ctx context.Context, pool tx, tiendaID, id string, ses Sesion, activas
 		if g := Elegir(e, ahora); g == nil || g.ID != id {
 			return nil
 		}
-		return contarUnaVez(ctx, t, tiendaID, id, true, ahora)
+		return contarUnaVez(ctx, t, tiendaID, id, clic, ahora)
 	})
 }
 

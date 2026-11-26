@@ -227,6 +227,9 @@ export class DatosApi implements Datos {
 	async clicSugerencia(id: string) {
 		await this.intentar(`/v1/panel/sugerencia/${encodeURIComponent(id)}/clic`, 'POST');
 	}
+	async vistaSugerencia(id: string) {
+		await this.intentar(`/v1/panel/sugerencia/${encodeURIComponent(id)}/vista`, 'POST');
+	}
 	async sugerenciasActivas() {
 		return (await this.pedir<{ activas: boolean | null }>('/v1/panel/sugerencias/ajuste')).activas ?? null;
 	}

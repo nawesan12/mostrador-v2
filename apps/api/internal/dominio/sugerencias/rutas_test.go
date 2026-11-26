@@ -212,9 +212,21 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	if _, c := metricas(); c != 1 {
 		t.Fatalf("los clics en bucle sumaron: %d", c)
 	}
-	// La vista también cuenta una vez por tienda y día, por más que se recargó el Inicio muchas veces.
+	// El GET no cuenta: se recargó el Inicio muchas veces y no hay ninguna vista.
+	if m, _ := metricas(); m != 0 {
+		t.Fatalf("el GET contó %d vistas", m)
+	}
+	// La vista la manda quien dibujó la tarjeta, y cuenta una vez por tienda y día.
+	for range 5 {
+		if w := pedir("POST", "/v1/panel/sugerencia/tlw-caigo/vista", ``); w.Code != 204 {
+			t.Fatalf("vista: %d %s", w.Code, w.Body)
+		}
+	}
 	if m, _ := metricas(); m != 1 {
 		t.Fatalf("vistas: %d (se esperaba 1 por tienda y día)", m)
+	}
+	if w := pedir("POST", "/v1/panel/sugerencia/otra/vista", ``); w.Code != 404 {
+		t.Fatalf("vista de una que no existe: %d", w.Code)
 	}
 	// Una que no está en el catálogo: 404.
 	if w := pedir("POST", "/v1/panel/sugerencia/otra/clic", ``); w.Code != 404 {
@@ -261,6 +273,11 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	clic()
 	if _, c := metricas(); c != antes {
 		t.Fatal("una tienda de moda sumó un clic de una sugerencia que no ve")
+	}
+	vistasAntes, _ := metricas()
+	pedir("POST", "/v1/panel/sugerencia/tlw-caigo/vista", ``)
+	if m, _ := metricas(); m != vistasAntes {
+		t.Fatal("una tienda de moda sumó una vista de una sugerencia que no ve")
 	}
 	sql(`UPDATE tiendas SET rubro = 'bebidas' WHERE id = $1`, id)
 	clic()

@@ -677,7 +677,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** La sugerencia de la casa del Inicio (otra app de Grupo Vimo según el rubro), o null. Siempre 200; null para quien no es dueña ni administración, y con SUGERENCIAS_ACTIVAS=false. */
+        /** La sugerencia de la casa del Inicio (otra app de Grupo Vimo según el rubro), o null. Siempre 200; null para quien no es dueña ni administración, y con SUGERENCIAS_ACTIVAS=false. No cuenta la vista (la cuenta POST …/{id}/vista). */
         get: operations["sugerencia"];
         put?: never;
         post?: never;
@@ -721,6 +721,26 @@ export interface paths {
          * @description Sólo si esa tienda ve hoy esa sugerencia, y una vez por tienda cada 24 h. Si no, responde 204 sin sumar (con SUGERENCIAS_ACTIVAS=false, mirando como equipo o con otro rubro).
          */
         post: operations["clicSugerencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/panel/sugerencia/{id}/vista": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suma una vez mostrada al contador del día (sin tienda ni persona).
+         * @description La mandan la web y las apps recién cuando la tarjeta quedó dibujada (el GET no cuenta). Con las mismas condiciones que el clic: sólo si esa tienda ve hoy esa sugerencia, y una vez por tienda cada 24 h.
+         */
+        post: operations["vistaSugerencia"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8116,6 +8136,27 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Sumado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    vistaSugerencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sumada */
             204: {
                 headers: {
                     [name: string]: unknown;

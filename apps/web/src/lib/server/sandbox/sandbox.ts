@@ -4640,6 +4640,7 @@ export class DatosSandbox implements Datos {
 	}
 	async cerrarSugerencia() {}
 	async clicSugerencia() {}
+	async vistaSugerencia() {}
 	// Sin sugerencias, tampoco el interruptor: prometería algo que nunca aparece.
 	async sugerenciasActivas() {
 		return null;

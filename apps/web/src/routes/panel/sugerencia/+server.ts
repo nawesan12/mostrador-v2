@@ -13,7 +13,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 	return json({ sugerencia }, { headers: { 'cache-control': 'private, no-store' } });
 };
 
-/** Cerrar («30d» o «siempre») o contar el clic. */
+/** Cerrar («30d» o «siempre»), o contar el clic o la vista (la tarjeta ya dibujada). */
 export const POST: RequestHandler = async ({ locals, request }) => {
 	const c = (await request.json().catch(() => null)) as {
 		id?: unknown;
@@ -23,6 +23,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 	if (typeof c?.id !== 'string' || !/^[a-z-]{3,40}$/.test(c.id)) error(400, 'Falta la sugerencia.');
 	const d = datosDe(locals);
 	if (c.accion === 'clic') await d.clicSugerencia(c.id);
+	else if (c.accion === 'vista') await d.vistaSugerencia(c.id);
 	else if (c.accion === 'cerrar' && (c.hasta === '30d' || c.hasta === 'siempre'))
 		await d.cerrarSugerencia(c.id, c.hasta);
 	else error(400, 'Falta qué hacer.');

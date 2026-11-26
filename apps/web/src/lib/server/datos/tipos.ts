@@ -160,6 +160,8 @@ export interface Datos {
 	/** «Ocultar por 30 días» o «Ya la uso». */
 	cerrarSugerencia(id: string, hasta: '30d' | 'siempre'): Promise<void>;
 	clicSugerencia(id: string): Promise<void>;
+	/** La tarjeta quedó dibujada (la imagen cargó): suma una vista, una por tienda y día. */
+	vistaSugerencia(id: string): Promise<void>;
 	/** El interruptor «Sugerencias» de Configuración › Notificaciones, o null si a la tienda no le toca
 	 *  ninguna (función apagada, rol, rubro o demo): entonces el renglón no se muestra. */
 	sugerenciasActivas(): Promise<boolean | null>;

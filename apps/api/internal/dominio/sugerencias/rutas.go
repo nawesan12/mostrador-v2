@@ -1,10 +1,12 @@
 package sugerencias
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/nawesan12/mostrador-v2/apps/api/internal/dominio/cuentas"
 	"github.com/nawesan12/mostrador-v2/apps/api/internal/plataforma/problema"
@@ -70,18 +72,22 @@ func (s *Servicio) Rutas(mux *http.ServeMux) {
 			w.WriteHeader(http.StatusNoContent)
 		}
 	}))
-	mux.HandleFunc("POST /v1/panel/sugerencia/{id}/clic", con(func(w http.ResponseWriter, r *http.Request, id string) {
-		ses, _ := cuentas.SesionDe(r)
-		err := Clic(r.Context(), s.Pool, id, r.PathValue("id"), Sesion{Rol: ses.Rol, Mirada: ses.Mirada}, s.Activas, s.ahora())
-		switch {
-		case errors.Is(err, ErrNoExiste):
-			problema.Escribir(w, problema.NoEncontrado("Esa sugerencia no existe."))
-		case err != nil:
-			problema.Escribir(w, problema.Interno())
-		default:
-			w.WriteHeader(http.StatusNoContent)
-		}
-	}))
+	contar := func(f func(context.Context, tx, string, string, Sesion, bool, time.Time) error) http.HandlerFunc {
+		return con(func(w http.ResponseWriter, r *http.Request, id string) {
+			ses, _ := cuentas.SesionDe(r)
+			err := f(r.Context(), s.Pool, id, r.PathValue("id"), Sesion{Rol: ses.Rol, Mirada: ses.Mirada}, s.Activas, s.ahora())
+			switch {
+			case errors.Is(err, ErrNoExiste):
+				problema.Escribir(w, problema.NoEncontrado("Esa sugerencia no existe."))
+			case err != nil:
+				problema.Escribir(w, problema.Interno())
+			default:
+				w.WriteHeader(http.StatusNoContent)
+			}
+		})
+	}
+	mux.HandleFunc("POST /v1/panel/sugerencia/{id}/clic", contar(Clic))
+	mux.HandleFunc("POST /v1/panel/sugerencia/{id}/vista", contar(Vista))
 	type ajuste struct {
 		Activas *bool `json:"activas"`
 	}
