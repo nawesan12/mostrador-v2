@@ -229,7 +229,7 @@ export const LEGALES: Legal[] = [
 		corto: 'Política de privacidad',
 		miga: 'Privacidad',
 		descripcion: 'Legales de Tu Local Web, claros y sin letra chica.',
-		chips: ['Vigente desde el 19 de noviembre de 2026', 'Versión 2.9', '3 min de lectura'],
+		chips: ['Vigente desde el 25 de noviembre de 2026', 'Versión 2.10', '3 min de lectura'],
 		ilustracion: 'portapapeles',
 		indice: [
 			['s1', '1. Responsable'],
@@ -312,6 +312,9 @@ export const LEGALES: Legal[] = [
 				cuerpo: [
 					{
 						p: 'Para prestarte el servicio, cobrarte y facturarte, darte soporte, prevenir fraudes y accesos indebidos, mandarte novedades del producto y, si lo aceptás, saber qué anuncios nuestros traen cuentas nuevas. Las comunicaciones comerciales las podés desactivar desde Notificaciones.'
+					},
+					{
+						p: 'Dentro del panel y de la app te podemos sugerir otras apps de Grupo Vimo según el rubro que cargaste. Para eso no sale ningún dato tuyo de esta app. Las apagás en Ajustes (en el panel, Configuración › Notificaciones; en la app, Cuenta).'
 					}
 				]
 			},
