@@ -231,7 +231,10 @@ export class DatosApi implements Datos {
 		await this.intentar(`/v1/panel/sugerencia/${encodeURIComponent(id)}/vista`, 'POST');
 	}
 	async sugerenciasActivas() {
-		return (await this.pedir<{ activas: boolean | null }>('/v1/panel/sugerencias/ajuste')).activas ?? null;
+		return (
+			(await this.pedir<{ activas: boolean | null }>('/v1/panel/sugerencias/ajuste')).activas ??
+			null
+		);
 	}
 	async fijarSugerenciasActivas(activas: boolean) {
 		await this.pedir('/v1/panel/sugerencias/ajuste', 'PUT', { activas });
