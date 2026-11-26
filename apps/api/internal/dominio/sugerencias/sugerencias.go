@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/nawesan12/mostrador-v2/apps/api/internal/plataforma/limite"
 )
 
 type tx interface {
@@ -145,8 +147,18 @@ func (s *Servicio) ahora() time.Time {
 
 // Leer el estado de la tienda (sin el rol ni la mirada, que salen de la sesión).
 func Leer(ctx context.Context, pool tx, tiendaID string) (Estado, error) {
+	var e Estado
+	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) (err error) {
+		e, err = leer(ctx, t, tiendaID)
+		return err
+	})
+	return e, err
+}
+
+// leer el estado dentro de una transacción ya abierta (EnTienda).
+func leer(ctx context.Context, t pgx.Tx, tiendaID string) (Estado, error) {
 	e := Estado{Cerradas: map[string]*time.Time{}}
-	err := pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
+	err := func() error {
 		if err := t.QueryRow(ctx, `SELECT rubro, creada_en, onboarding_terminado_en IS NOT NULL, sugerencias_apagadas, demo,
 				cerrada_en IS NOT NULL, (SELECT count(*) FROM productos p WHERE p.tienda_id = t.id)
 			FROM tiendas t WHERE id = $1`, tiendaID).
@@ -167,7 +179,7 @@ func Leer(ctx context.Context, pool tx, tiendaID string) (Estado, error) {
 			e.Cerradas[m] = h
 		}
 		return filas.Err()
-	})
+	}()
 	return e, err
 }
 
@@ -268,12 +280,62 @@ func Sumar(ctx context.Context, pool tx, tiendaID, id string, mostradas, clics i
 	if _, ok := porID(id); !ok {
 		return ErrNoExiste
 	}
+	return pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error { return sumar(ctx, t, id, mostradas, clics, ahora) })
+}
+
+func sumar(ctx context.Context, t pgx.Tx, id string, mostradas, clics int, ahora time.Time) error {
 	dia := ahora.In(Zona).Format("2006-01-02")
-	return pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
-		_, err := t.Exec(ctx, `INSERT INTO app.sugerencias_metricas (dia, sugerencia_id, mostradas, clics) VALUES ($1, $2, $3, $4)
-			ON CONFLICT (dia, sugerencia_id) DO UPDATE SET mostradas = app.sugerencias_metricas.mostradas + EXCLUDED.mostradas,
-				clics = app.sugerencias_metricas.clics + EXCLUDED.clics`, dia, id, mostradas, clics)
+	_, err := t.Exec(ctx, `INSERT INTO app.sugerencias_metricas (dia, sugerencia_id, mostradas, clics) VALUES ($1, $2, $3, $4)
+		ON CONFLICT (dia, sugerencia_id) DO UPDATE SET mostradas = app.sugerencias_metricas.mostradas + EXCLUDED.mostradas,
+			clics = app.sugerencias_metricas.clics + EXCLUDED.clics`, dia, id, mostradas, clics)
+	return err
+}
+
+// UnaVezCada: cada tienda cuenta como mucho una vista y un clic por sugerencia en esta ventana. Es la
+// definición única de las métricas para web, iOS y Android: «tiendas que la vieron» y «tiendas que
+// tocaron» por día, así el CTR no depende de cuántas veces se recarga el Inicio ni se infla en bucle.
+const UnaVezCada = 24 * time.Hour
+
+// contarUnaVez suma la vista o el clic si la tienda no lo sumó en la ventana (auth.intentos, una fila
+// por tienda, sugerencia y tipo: la clave se reusa, no crece por día).
+func contarUnaVez(ctx context.Context, t pgx.Tx, tiendaID, id string, clic bool, ahora time.Time) error {
+	tipo, mostradas, clics := "vista", 1, 0
+	if clic {
+		tipo, mostradas, clics = "clic", 0, 1
+	}
+	ok, err := limite.Permitido(ctx, t, "sugerencia:"+tipo+":"+id+":"+tiendaID, 1, UnaVezCada)
+	if err != nil || !ok {
 		return err
+	}
+	return sumar(ctx, t, id, mostradas, clics, ahora)
+}
+
+// Sesion: lo que sale de la sesión para decidir (no está en la base).
+type Sesion struct {
+	Rol    string
+	Mirada bool
+}
+
+// Clic suma un clic sólo si esa tienda, con esa sesión, hoy ve justo esa sugerencia: con la función
+// apagada, mirando como equipo, con otro rubro o con la tarjeta cerrada no escribe nada. Una vez por
+// tienda y ventana (UnaVezCada).
+func Clic(ctx context.Context, pool tx, tiendaID, id string, ses Sesion, activas bool, ahora time.Time) error {
+	if _, ok := porID(id); !ok {
+		return ErrNoExiste
+	}
+	if !activas || ses.Mirada {
+		return nil
+	}
+	return pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
+		e, err := leer(ctx, t, tiendaID)
+		if err != nil {
+			return err
+		}
+		e.Rol, e.Mirada, e.ActivasEnv = ses.Rol, ses.Mirada, activas
+		if g := Elegir(e, ahora); g == nil || g.ID != id {
+			return nil
+		}
+		return contarUnaVez(ctx, t, tiendaID, id, true, ahora)
 	})
 }
 

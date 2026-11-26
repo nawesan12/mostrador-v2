@@ -78,7 +78,8 @@ func (s *Servicio) Rutas(mux *http.ServeMux) {
 		}
 	}))
 	mux.HandleFunc("POST /v1/panel/sugerencia/{id}/clic", con(func(w http.ResponseWriter, r *http.Request, id string) {
-		err := Sumar(r.Context(), s.Pool, id, r.PathValue("id"), 0, 1, s.ahora())
+		ses, _ := cuentas.SesionDe(r)
+		err := Clic(r.Context(), s.Pool, id, r.PathValue("id"), Sesion{Rol: ses.Rol, Mirada: ses.Mirada}, s.Activas, s.ahora())
 		switch {
 		case errors.Is(err, ErrNoExiste):
 			problema.Escribir(w, problema.NoEncontrado("Esa sugerencia no existe."))

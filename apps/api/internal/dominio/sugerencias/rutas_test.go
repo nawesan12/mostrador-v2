@@ -182,13 +182,34 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	}
 
 	// El clic suma; mostradas y clics quedan sin tienda ni persona.
-	if w := pedir("POST", "/v1/panel/sugerencia/tlw-caigo/clic", ``); w.Code != 204 {
-		t.Fatalf("clic: %d", w.Code)
+	clic := func() {
+		t.Helper()
+		if w := pedir("POST", "/v1/panel/sugerencia/tlw-caigo/clic", ``); w.Code != 204 {
+			t.Fatalf("clic: %d %s", w.Code, w.Body)
+		}
 	}
-	var mostradas, clics int
-	if err := admin.QueryRow(ctx, `SELECT sum(mostradas), sum(clics) FROM app.sugerencias_metricas WHERE sugerencia_id = 'tlw-caigo'`).
-		Scan(&mostradas, &clics); err != nil || mostradas < 4 || clics != 1 {
-		t.Fatalf("métricas: %d mostradas, %d clics (%v)", mostradas, clics, err)
+	metricas := func() (mostradas, clics int) {
+		t.Helper()
+		if err := admin.QueryRow(ctx, `SELECT coalesce(sum(mostradas), 0), coalesce(sum(clics), 0) FROM app.sugerencias_metricas
+			WHERE sugerencia_id = 'tlw-caigo'`).Scan(&mostradas, &clics); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	clic()
+	if _, c := metricas(); c != 1 {
+		t.Fatalf("el clic no sumó: %d", c)
+	}
+	// Una vez por tienda y día: el bucle no suma.
+	for range 5 {
+		clic()
+	}
+	if _, c := metricas(); c != 1 {
+		t.Fatalf("los clics en bucle sumaron: %d", c)
+	}
+	// Una que no está en el catálogo: 404.
+	if w := pedir("POST", "/v1/panel/sugerencia/otra/clic", ``); w.Code != 404 {
+		t.Fatalf("clic de una que no existe: %d", w.Code)
 	}
 
 	// Un empleado: null.
@@ -201,11 +222,30 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 		t.Fatal("administración no la ve")
 	}
 
-	// SUGERENCIAS_ACTIVAS=false: nada.
+	// SUGERENCIAS_ACTIVAS=false: nada, y el clic no escribe.
 	s.Activas = false
 	if ver() != nil {
 		t.Fatal("apagadas en el servidor y se ve")
 	}
+	sql(`DELETE FROM auth.intentos WHERE clave LIKE 'sugerencia:%'`)
+	_, antes := metricas()
+	clic()
+	if _, c := metricas(); c != antes {
+		t.Fatal("con SUGERENCIAS_ACTIVAS=false el clic sumó")
+	}
+	s.Activas = true
+	// Moda no la ve: su clic no suma.
+	sql(`UPDATE tiendas SET rubro = 'moda' WHERE id = $1`, id)
+	clic()
+	if _, c := metricas(); c != antes {
+		t.Fatal("una tienda de moda sumó un clic de una sugerencia que no ve")
+	}
+	sql(`UPDATE tiendas SET rubro = 'bebidas' WHERE id = $1`, id)
+	clic()
+	if _, c := metricas(); c != antes+1 {
+		t.Fatal("pasado el límite, el clic de quien la ve no sumó")
+	}
+	s.Activas = false
 
 	// Sin sesión: 401.
 	w := httptest.NewRecorder()
