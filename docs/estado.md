@@ -24,6 +24,7 @@ Pedido de Nahuel (26/11): «tienen que estar prendidas por defecto y que sólo s
 - **Tests:** `TestReglas` (apagadas con y sin plan pago, «Ya la uso» en Gratis) y `TestSugerenciaDePuntaAPunta` (en Gratis
   GET null y PUT 403, lo apagado de antes no cuenta, «Ya la uso» en Gratis). Sin migración.
 - **Encendido:** `SUGERENCIAS_ACTIVAS=true` en `api.conf` desde el 26/11/2026.
+- **Desplegado el 26/11/2026 (08fb46a3):** API, worker y web con `scripts/desplegar-vps.sh`; `SUGERENCIAS_ACTIVAS=true` verificado en el proceso. Sin migración. iOS build 2611260204 (internos; externos mandada a revisión beta). Android: corrida 45759099296 en verde, 152 en la prueba cerrada de Play.
 - **AAIP:** pendiente de Nahuel: sumar la finalidad «recomendación de otros servicios de Grupo Vimo» a la base (texto exacto en `~/Trabajo/vimo/legales/aaip/pendientes.md`).
 
 ## 25/11/2026: sugerencias de la casa, fase 1 (rama sugerencias, sin desplegar, migración 00099)
