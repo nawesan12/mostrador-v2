@@ -696,7 +696,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** «Ocultar por 30 días» (30d) o «Ya la uso» (siempre). */
+        /**
+         * «Ocultar por 30 días» (30d) o «Ya la uso» (siempre).
+         * @description Un «siempre» no se degrada con un «30d» posterior; sólo lo deshace prender el interruptor.
+         */
         post: operations["cerrarSugerencia"];
         delete?: never;
         options?: never;
@@ -713,7 +716,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Suma un clic al contador del día (sin tienda ni persona). */
+        /**
+         * Suma un clic al contador del día (sin tienda ni persona).
+         * @description Sólo si esa tienda ve hoy esa sugerencia, y una vez por tienda cada 24 h. Si no, responde 204 sin sumar (con SUGERENCIAS_ACTIVAS=false, mirando como equipo o con otro rubro).
+         */
         post: operations["clicSugerencia"];
         delete?: never;
         options?: never;
@@ -728,8 +734,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** El interruptor «Sugerencias» de Ajustes. */
+        /**
+         * El interruptor «Sugerencias» de Ajustes.
+         * @description Prendido si no se apagó y queda alguna marca del catálogo sin un «Ya la uso».
+         */
         get: operations["ajusteSugerencias"];
+        /** @description Pasar de apagado a prendido borra los cierres («30d» y «Ya la uso») de la tienda. */
         put: operations["fijarAjusteSugerencias"];
         post?: never;
         delete?: never;

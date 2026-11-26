@@ -585,6 +585,7 @@ paths:
     post:
       operationId: cerrarSugerencia
       summary: «Ocultar por 30 días» (30d) o «Ya la uso» (siempre).
+      description: Un «siempre» no se degrada con un «30d» posterior; sólo lo deshace prender el interruptor.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       requestBody:
@@ -604,6 +605,9 @@ paths:
     post:
       operationId: clicSugerencia
       summary: Suma un clic al contador del día (sin tienda ni persona).
+      description: >-
+        Sólo si esa tienda ve hoy esa sugerencia, y una vez por tienda cada 24 h. Si no, responde 204 sin
+        sumar (con SUGERENCIAS_ACTIVAS=false, mirando como equipo o con otro rubro).
       parameters:
         - { name: id, in: path, required: true, schema: { type: string } }
       responses:
@@ -613,6 +617,7 @@ paths:
     get:
       operationId: ajusteSugerencias
       summary: El interruptor «Sugerencias» de Ajustes.
+      description: Prendido si no se apagó y queda alguna marca del catálogo sin un «Ya la uso».
       responses:
         '200':
           description: Si están prendidas
@@ -621,6 +626,7 @@ paths:
               schema: { $ref: '#/components/schemas/AjusteSugerencias' }
     put:
       operationId: fijarAjusteSugerencias
+      description: Pasar de apagado a prendido borra los cierres («30d» y «Ya la uso») de la tienda.
       requestBody:
         required: true
         content:
