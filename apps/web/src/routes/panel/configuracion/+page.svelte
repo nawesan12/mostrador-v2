@@ -1094,6 +1094,11 @@
 		font-size: 12.5px;
 		color: var(--mu);
 	}
+	/* El divisor va sólo entre filas: la última no lo lleva. */
+	.lista .opcion:last-child {
+		border-bottom: 0;
+		padding-bottom: 0;
+	}
 	.nota-real {
 		margin: 0 0 6px;
 		font-size: 13.5px;
