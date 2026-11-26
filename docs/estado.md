@@ -8,11 +8,14 @@ Plan: `~/Trabajo/vimo/planes/promos-cruzadas-produccion-corregido.md`. TLW sugie
 `gastronomia` o `bebidas`, con el sello «De Grupo Vimo». Lámina y capturas: `docs/laminas/sugerencia.*`.
 - **API** (`internal/dominio/sugerencias`): `GET /v1/panel/sugerencia` (siempre 200, null para empleados, la mirada del
   equipo, demo, cuenta < 14 días, sin productos, alta sin terminar, cerrada o apagada), `POST …/{id}/cerrar` (30d |
-  siempre), `POST …/{id}/clic`, `GET|PUT /v1/panel/sugerencias/ajuste`. Catálogo con lista blanca de marcas y dominios.
-  `SUGERENCIAS_ACTIVAS=true` en `api.conf` las prende; por defecto apagadas.
+  siempre), `POST …/{id}/clic`, `POST …/{id}/vista`, `GET|PUT /v1/panel/sugerencias/ajuste`. Catálogo con lista blanca
+  de marcas y dominios. `SUGERENCIAS_ACTIVAS=true` en `api.conf` las prende; por defecto apagadas.
+  - El ajuste responde `{"activas": null}` (y el PUT, 409) con la función apagada, para el equipo mirando, para quien no
+    es dueña ni administración, en la demo y en los rubros sin regla: ahí el renglón del interruptor no se muestra.
   - Prender el interruptor (de apagado a prendido) borra los cierres; un «Ya la uso» no lo pisa un «30d» posterior.
   - Métricas (`app.sugerencias_metricas`): una vista y un clic **por tienda cada 24 h** (auth.intentos), sólo si esa
-    tienda ve esa tarjeta. El CTR es tiendas que tocaron / tiendas que la vieron.
+    tienda ve esa tarjeta. El GET no cuenta: la vista la mandan la web (al cargar la imagen) y las apps (al aparecer la
+    tarjeta). El CTR es tiendas que tocaron / tiendas que la vieron dibujada.
   - Retención de `sugerencias_cerradas`: los «30d» vencidos se borran al leer el estado de la tienda; los «Ya la uso»
     quedan hasta que se prende el interruptor o se purga la tienda. Pendiente: una tienda que no vuelve a entrar
     conserva su «30d» vencido hasta la purga (sumarlo al mantenimiento del worker si importa).
@@ -31,7 +34,14 @@ Plan: `~/Trabajo/vimo/planes/promos-cruzadas-produccion-corregido.md`. TLW sugie
 
   Los nombres son los que se ven en los menús («Ajustes» no existe; en la app, «Cuenta» es el título de la pantalla,
   no la fila de Más). Si el interruptor cambia de lugar en el panel o en las apps, este párrafo cambia con él.
-- **Apps:** `TarjetaSugerencia.swift`/`.kt` en el Inicio y «Sugerencias» en Cuenta. Sin compilar Android todavía.
+- **Apps:** `TarjetaSugerencia.swift`/`.kt` en el Inicio (pedida aparte del tablero, una vez por tienda y por cambio
+  del interruptor, imagen con tope de 10 s) y «Sugerencias» en Cuenta › Avisos. Sin compilar Android todavía.
+- **Menú de la cruz (web, iOS, Android):** «Ocultar por 30 días», «No mostrarla más» (esa marca) y «Apagar las
+  sugerencias» (todas, el retiro del art. 27 desde la misma comunicación).
+- **Antes de prender `SUGERENCIAS_ACTIVAS`, pendiente de Nahuel:** aprobar la lámina con los textos finales (paso 1 del
+  plan), en especial el sello «De Grupo Vimo» (el plan advierte que el dueño no conoce a Grupo Vimo y propone
+  «Recomendado» o «De los que hacemos Tu Local Web»). Anotar acá su respuesta; si elige otro, cambia `Sello` en el
+  catálogo (`sugerencias.go`) y la lámina, y la web y las apps lo toman solas.
 - Pendiente aparte: `TestCuponesCrearPausarDuplicarYMinimo` ya fallaba en main.
 
 ## 19/11/2026: planes y precios nuevos DESPLEGADOS (API, web y worker 52b4455a, migraciones 00096–00098; iOS build 2611191834; Android 150)
