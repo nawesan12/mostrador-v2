@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,26 +29,31 @@ import androidx.compose.ui.unit.dp
 import ar.com.tulocalweb.app.app.LocalEstado
 import ar.com.tulocalweb.app.nucleo.Sugerencia
 import ar.com.tulocalweb.app.nucleo.abrirEnNavegador
+import ar.com.tulocalweb.app.nucleo.intentar
 import ar.com.tulocalweb.app.tema.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.net.URL
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
 
 // Clon de Pantallas/Inicio/TarjetaSugerencia.swift.
 
-/** La sugerencia de la casa del Inicio (docs/laminas/sugerencia.html): otra app de Grupo Vimo según el rubro de la
- *  tienda, debajo de las acciones y de «Para hacer hoy». Viene de /v1/panel/sugerencia, que las apps viejas no llaman.
- *  Inicio la pide después del tablero y trae la imagen antes: si no hay sugerencia, si falla o si la imagen no baja, no
- *  se dibuja nada. La cruz abre «Ocultar por 30 días» y «Ya la uso / No me interesa»; al elegir se va en el acto y el
- *  POST sale atrás. */
 /** La sugerencia con su imagen ya bajada: lo que guarda el Inicio (SugerenciaLista en iOS). */
 data class SugerenciaLista(val sugerencia: Sugerencia, val imagen: ImageBitmap)
 
+/** La sugerencia de la casa del Inicio (docs/laminas/sugerencia.html): otra app de Grupo Vimo según el rubro de la
+ *  tienda, debajo de las acciones y de «Para hacer hoy». Viene de /v1/panel/sugerencia, que las apps viejas no llaman.
+ *  Inicio la pide aparte del tablero, una vez por tienda, y trae la imagen antes: si no hay sugerencia, si falla o si
+ *  la imagen no baja, no se dibuja nada. La cruz abre «Ocultar por 30 días» y «Ya la uso / No me interesa»; al
+ *  elegir se va en el acto y el POST sale atrás. */
 @Composable
 fun TarjetaSugerencia(sugerencia: Sugerencia, imagen: ImageBitmap, paleta: PaletaTienda, cerrar: (hasta: String) -> Unit) {
     val estado = LocalEstado.current
     val ctx = LocalContext.current
     val forma = RoundedCornerShape(16.dp)
+    // Se dibujó (con la imagen ya bajada): cuenta la vista, una por tienda y día (el GET no cuenta).
+    LaunchedEffect(sugerencia.id) { intentar { estado.api.hacer("POST", "/v1/panel/sugerencia/${sugerencia.id}/vista") } }
     Box(Modifier.fillMaxWidth().relieve()) {
         Row(
             Modifier.fillMaxWidth()
@@ -79,7 +85,13 @@ fun TarjetaSugerencia(sugerencia: Sugerencia, imagen: ImageBitmap, paleta: Palet
     }
 }
 
-/** La imagen de la sugerencia, bajada antes de dibujar la tarjeta (null si falla). */
-suspend fun bajarImagenSugerencia(url: String): ImageBitmap? = withContext(Dispatchers.IO) {
-    runCatching { URL(url).openStream().use { BitmapFactory.decodeStream(it) }?.asImageBitmap() }.getOrNull()
+/** La imagen de la sugerencia, bajada antes de dibujar la tarjeta con el cliente de la API y un tope de 10 s en total
+ *  (null si falla o tarda). */
+suspend fun bajarImagenSugerencia(http: OkHttpClient, url: String): ImageBitmap? = withContext(Dispatchers.IO) {
+    runCatching {
+        http.newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
+            .newCall(Request.Builder().url(url).build()).execute().use { r ->
+                if (r.isSuccessful) r.body?.byteStream()?.let { BitmapFactory.decodeStream(it) }?.asImageBitmap() else null
+            }
+    }.getOrNull()
 }

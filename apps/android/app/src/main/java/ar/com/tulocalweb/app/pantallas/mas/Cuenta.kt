@@ -77,7 +77,7 @@ fun Cuenta() {
         sugerencias = v
         try {
             estado.api.hacer("PUT", "/v1/panel/sugerencias/ajuste", AjusteSugerencias(v))
-            estado.version += 1
+            estado.versionSugerencias += 1
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {

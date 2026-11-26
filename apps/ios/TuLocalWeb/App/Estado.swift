@@ -75,6 +75,8 @@ final class Estado {
     var bloqueada = false
     /// Para que las listas se vuelvan a pedir después de un cambio (estado de un pedido, stock).
     var version = 0
+    /// Sube cuando cambia el interruptor «Sugerencias»: el Inicio vuelve a pedir la suya (sin recargar el resto).
+    var versionSugerencias = 0
     /// Token de APNs en hexadecimal, cuando iOS lo da.
     private(set) var tokenPush: String?
     private var avisoTarea: Task<Void, Never>?

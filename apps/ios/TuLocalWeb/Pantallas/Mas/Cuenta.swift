@@ -151,7 +151,7 @@ struct Cuenta: View {
         sugerencias = v
         do {
             try await estado.api.hacer("PUT", "/v1/panel/sugerencias/ajuste", AjusteSugerencias(activas: v))
-            estado.version += 1
+            estado.versionSugerencias += 1
         } catch {
             sugerencias = antes
             estado.avisar("No pudimos guardar las sugerencias", ok: false)

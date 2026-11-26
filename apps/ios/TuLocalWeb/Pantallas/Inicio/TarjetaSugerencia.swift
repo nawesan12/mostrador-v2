@@ -3,8 +3,8 @@ import UIKit
 
 /// La sugerencia de la casa del Inicio (docs/laminas/sugerencia.html): otra app de Grupo Vimo según el
 /// rubro de la tienda, debajo de las acciones y de «Para hacer hoy». Viene de /v1/panel/sugerencia, que
-/// las apps viejas no llaman. Inicio la pide después del tablero (sin async let) y trae la imagen antes:
-/// si no hay sugerencia, si falla o si la imagen no baja, no se dibuja nada. La cruz abre «Ocultar por
+/// las apps viejas no llaman. Inicio la pide aparte del tablero (sin async let), una vez por tienda, y trae
+/// la imagen antes: si no hay sugerencia, si falla o si la imagen no baja, no se dibuja nada. La cruz abre «Ocultar por
 /// 30 días» y «Ya la uso / No me interesa»; al elegir se va en el acto y el POST sale atrás.
 /// La sugerencia con su imagen ya bajada: lo que guarda el Inicio (un struct, no una tupla en @State).
 /// Dos son iguales si son la misma sugerencia; la imagen no se compara.
@@ -61,6 +61,8 @@ struct TarjetaSugerencia: View {
             .padding(4)
         }
         .relieve()
+        // Se dibujó (con la imagen ya bajada): cuenta la vista, una por tienda y día (el GET no cuenta).
+        .task(id: sugerencia.id) { try? await estado.api.hacer("POST", "/v1/panel/sugerencia/\(sugerencia.id)/vista") }
     }
 
     private func abrir() {

@@ -98,11 +98,14 @@ fun Inicio() {
 
     @Serializable data class SinLeer(val sinLeer: Int = 0)
 
-    // Uno detrás del otro, como en iOS. Cualquier falla: sin tarjeta.
+    // Uno detrás del otro, como en iOS, con la imagen antes de dibujar y un tope de 10 s. Cualquier falla: sin tarjeta.
     suspend fun cargarSugerencia() {
-        val s = if (estado.puede("tienda")) runCatching { estado.api.opcional<RespuestaSugerencia>("/v1/panel/sugerencia") }.getOrNull()?.sugerencia else null
-        val imagen = s?.let { bajarImagenSugerencia(it.imagen) }
-        sugerencia = if (s != null && imagen != null) SugerenciaLista(s, imagen) else null
+        // Otra tienda: la tarjeta de la anterior se va en el acto (y su cruz no cierra la de esta).
+        sugerencia = null
+        if (!estado.puede("tienda")) return
+        val s = estado.api.opcional<RespuestaSugerencia>("/v1/panel/sugerencia")?.sugerencia ?: return
+        val imagen = bajarImagenSugerencia(estado.api.http, s.imagen) ?: return
+        sugerencia = SugerenciaLista(s, imagen)
     }
 
     fun cerrarSugerencia(s: Sugerencia, hasta: String) {
@@ -130,7 +133,6 @@ fun Inicio() {
                 masViejo = l?.filas?.firstOrNull()?.creado
             }
             estado.api.opcional<SinLeer>("/v1/panel/notificaciones/sin-leer")?.let { sinLeer = it.sinLeer }
-            cargarSugerencia()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -158,6 +160,9 @@ fun Inicio() {
         }
     }
     LaunchedEffect(periodo, estado.version) { cargar() }
+    // La sugerencia va aparte del tablero: no frena el refresco ni se vuelve a pedir con cada venta, período o
+    // recarga; sólo al cambiar de tienda o el interruptor.
+    LaunchedEffect(estado.tienda?.id, estado.versionSugerencias) { cargarSugerencia() }
     Hoja(editarMeta, { editarMeta = false }, altoFijo = 470.dp) {
         carga.valor?.let { v -> EditarMeta(v.meta?.objetivo ?: 0, v.meta?.actual ?: 0) { cargar() } }
     }

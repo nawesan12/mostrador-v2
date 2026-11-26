@@ -19,6 +19,8 @@ struct Inicio: View {
     @State private var plegada = false
     /// La sugerencia de la casa con su imagen ya bajada (nil: no se dibuja nada).
     @State private var sugerencia: SugerenciaLista?
+    /// Para qué tienda y versión del interruptor se pidió: volver a la pestaña no la pide de nuevo.
+    @State private var sugerenciaPedida: String?
     /// El color de la última carga («#RRGGBB|#RRGGBB»), para que el esqueleto ya salga con el de la tienda.
     @AppStorage("inicio.colores") private var colores = ""
 
@@ -64,6 +66,9 @@ struct Inicio: View {
         .navigationTitle("Inicio")
         .refreshable { await cargar() }
         .task(id: "\(periodo)-\(estado.version)") { await cargar() }
+        // La sugerencia va aparte del tablero: no frena el refresco ni se vuelve a pedir con cada venta,
+        // período o recarga; sólo al cambiar de tienda o el interruptor.
+        .task(id: claveSugerencia) { await cargarSugerencia(claveSugerencia) }
         .sheet(isPresented: $editarMeta) {
             if let t = carga.valor {
                 EditarMeta(actual: t.meta?.objetivo ?? 0, vendido: t.meta?.actual ?? 0) { await cargar() }
@@ -180,18 +185,22 @@ struct Inicio: View {
 
     // MARK: Sugerencia de la casa
 
-    /// Uno detrás del otro (nada de async let: cierra la app en Release). Cualquier falla: sin tarjeta.
-    private func cargarSugerencia() async {
-        guard estado.puede("tienda"),
-              let r: RespuestaSugerencia = try? await estado.api.get("/v1/panel/sugerencia"),
-              let s = r.sugerencia, let u = URL(string: s.imagen),
-              let bajada = try? await URLSession.shared.data(from: u),
-              let imagen = UIImage(data: bajada.0)
-        else {
-            sugerencia = nil
-            return
-        }
-        sugerencia = SugerenciaLista(sugerencia: s, imagen: imagen)
+    private var claveSugerencia: String { "\(estado.tienda?.id ?? "")-\(estado.versionSugerencias)" }
+
+    /// Uno detrás del otro (nada de async let: cierra la app en Release), con la imagen antes de dibujar
+    /// y un tope de 10 s. Cualquier falla: sin tarjeta.
+    private func cargarSugerencia(_ clave: String) async {
+        guard clave != sugerenciaPedida else { return }
+        // Otra tienda: la tarjeta de la anterior se va en el acto (y su cruz no cierra la de esta).
+        sugerencia = nil
+        guard estado.puede("tienda") else { return }
+        guard let r: RespuestaSugerencia = try? await estado.api.get("/v1/panel/sugerencia"), !Task.isCancelled else { return }
+        sugerenciaPedida = clave
+        guard let s = r.sugerencia, let u = URL(string: s.imagen),
+              let bajada = try? await URLSession.shared.data(for: URLRequest(url: u, timeoutInterval: 10)),
+              let imagen = UIImage(data: bajada.0), !Task.isCancelled
+        else { return }
+        withAnimation(Mov.toque) { sugerencia = SugerenciaLista(sugerencia: s, imagen: imagen) }
     }
 
     private func cerrarSugerencia(_ s: Sugerencia, _ hasta: String) {
@@ -221,7 +230,6 @@ struct Inicio: View {
             }
             struct SinLeer: Decodable { var sinLeer: Int }
             if let s: SinLeer = try? await estado.api.get("/v1/panel/notificaciones/sin-leer") { sinLeer = s.sinLeer }
-            await cargarSugerencia()
         } catch is CancellationError {
         } catch let e as ErrorApi {
             if e.sinConexion, let (t, _) = Guardado.leer(Tablero.self, clave: "tablero-\(periodo)") {
