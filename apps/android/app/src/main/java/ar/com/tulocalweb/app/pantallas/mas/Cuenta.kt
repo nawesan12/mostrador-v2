@@ -45,6 +45,9 @@ import kotlinx.serialization.Serializable
 
 // Clon de Pantallas/Mas/Cuenta.swift.
 
+@Serializable
+data class AjusteSugerencias(val activas: Boolean)
+
 /** 11h · Cuenta: la persona, seguridad (la huella, contraseña, cerrar otras sesiones), tema (Claro / Oscuro / Sistema),
  *  avisos y ayuda. */
 @Composable
@@ -57,12 +60,29 @@ fun Cuenta() {
     var dosPasos by remember { mutableStateOf<EstadoDosPasos?>(null) }
     var verDosPasos by remember { mutableStateOf(false) }
     var borrar by remember { mutableStateOf(false) }
+    // El interruptor «Sugerencias» (null: todavía no se leyó, o no es dueña ni administración).
+    var sugerencias by remember { mutableStateOf<Boolean?>(null) }
 
     fun leerAvisos() { avisosPermitidos = Push.hayPermiso(ctx) }
 
     LaunchedEffect(Unit) {
         leerAvisos()
         dosPasos = estado.api.opcional("/v1/auth/segundo-factor")
+        if (estado.puede("tienda")) sugerencias = runCatching { estado.api.opcional<AjusteSugerencias>("/v1/panel/sugerencias/ajuste") }.getOrNull()?.activas
+    }
+
+    suspend fun cambiarSugerencias(v: Boolean) {
+        val antes = sugerencias
+        sugerencias = v
+        try {
+            estado.api.hacer("PUT", "/v1/panel/sugerencias/ajuste", AjusteSugerencias(v))
+            estado.version += 1
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            sugerencias = antes
+            estado.avisar("No pudimos guardar las sugerencias", ok = false)
+        }
     }
 
     suspend fun cambiarFaceID(v: Boolean) {
@@ -130,6 +150,17 @@ fun Cuenta() {
             }
             Separador()
             Fila("Qué te avisamos") { nav.mas.add(Destino.preferenciasAvisos) }
+            sugerencias?.let { activas ->
+                Separador()
+                Row(Modifier.fillMaxWidth().clickable { alcance.launch { cambiarSugerencias(!activas) } }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Texto("Sugerencias", Estilo.body16, C.texto)
+                        Texto("Otras apps de Grupo Vimo que te pueden servir, según tu rubro. Para eso no sale ningún dato tuyo.", Estilo.footnote, C.texto2)
+                    }
+                    Llave(activas, { alcance.launch { cambiarSugerencias(it) } })
+                }
+            }
         }
         EtiquetaSeccion("Tema", Modifier.padding(horizontal = 4.dp).padding(top = 10.dp))
         Segmentado(listOf("claro" to "Claro", "oscuro" to "Oscuro", "sistema" to "Sistema"), estado.tema, { estado.ponerTema(it) })

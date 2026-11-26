@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
@@ -44,6 +45,8 @@ import ar.com.tulocalweb.app.nucleo.Formato
 import ar.com.tulocalweb.app.nucleo.Guardado
 import ar.com.tulocalweb.app.nucleo.PaginaPedidos
 import ar.com.tulocalweb.app.nucleo.Preferencias
+import ar.com.tulocalweb.app.nucleo.RespuestaSugerencia
+import ar.com.tulocalweb.app.nucleo.Sugerencia
 import ar.com.tulocalweb.app.nucleo.Tablero
 import ar.com.tulocalweb.app.nucleo.errorDe
 import ar.com.tulocalweb.app.nucleo.opcional
@@ -68,6 +71,8 @@ fun Inicio() {
     var sinLeer by remember { mutableStateOf(0) }
     var editarMeta by remember { mutableStateOf(false) }
     var ideasOcultas by remember { mutableStateOf(setOf<String>()) }
+    // La sugerencia de la casa con su imagen ya bajada (null: no se dibuja nada).
+    var sugerencia by remember { mutableStateOf<Pair<Sugerencia, ImageBitmap>?>(null) }
     // El color de la última carga («#RRGGBB|#RRGGBB»), para que el esqueleto ya salga con el de la tienda.
     var colores by remember { mutableStateOf(Preferencias.texto("inicio.colores") ?: "") }
     val se = ancho <= 375f
@@ -94,6 +99,19 @@ fun Inicio() {
 
     @Serializable data class SinLeer(val sinLeer: Int = 0)
 
+    // Uno detrás del otro, como en iOS. Cualquier falla: sin tarjeta.
+    suspend fun cargarSugerencia() {
+        val s = if (estado.puede("tienda")) runCatching { estado.api.opcional<RespuestaSugerencia>("/v1/panel/sugerencia") }.getOrNull()?.sugerencia else null
+        val imagen = s?.let { bajarImagenSugerencia(it.imagen) }
+        sugerencia = if (s != null && imagen != null) s to imagen else null
+    }
+
+    fun cerrarSugerencia(s: Sugerencia, hasta: String) {
+        sugerencia = null
+        @Serializable data class Cuerpo(val hasta: String)
+        estado.tarea { runCatching { estado.api.hacer("POST", "/v1/panel/sugerencia/${s.id}/cerrar", Cuerpo(hasta)) } }
+    }
+
     suspend fun cargar() {
         try {
             val r: Tablero = estado.api.get("/v1/panel/tablero", listOf("periodo" to periodo))
@@ -110,6 +128,7 @@ fun Inicio() {
                 masViejo = l?.filas?.firstOrNull()?.creado
             }
             estado.api.opcional<SinLeer>("/v1/panel/notificaciones/sin-leer")?.let { sinLeer = it.sinLeer }
+            cargarSugerencia()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -127,7 +146,8 @@ fun Inicio() {
                 when (val c = carga) {
                     Carga.cargando -> EsqueletoInicio(paleta)
                     is Carga.error -> Box(Modifier.padding(top = 30.dp).margenPantalla()) { EstadoError("cómo viene el día", c.e) { estado.tarea { cargar() } } }
-                    is Carga.listo -> Contenido(c.v, periodo, masViejo, paleta, ideasOcultas, { ideasOcultas = ideasOcultas + it }, { editarMeta = true })
+                    is Carga.listo -> Contenido(c.v, periodo, masViejo, paleta, ideasOcultas, { ideasOcultas = ideasOcultas + it }, { editarMeta = true },
+                        sugerencia, { s, h -> cerrarSugerencia(s, h) })
                 }
             }
         }
@@ -144,7 +164,8 @@ fun Inicio() {
 // MARK: Contenido
 
 @Composable
-private fun Contenido(t: Tablero, periodo: String, masViejo: Instant?, paleta: PaletaTienda, ocultas: Set<String>, ocultar: (String) -> Unit, editarMeta: () -> Unit) {
+private fun Contenido(t: Tablero, periodo: String, masViejo: Instant?, paleta: PaletaTienda, ocultas: Set<String>, ocultar: (String) -> Unit, editarMeta: () -> Unit,
+                      sugerencia: Pair<Sugerencia, ImageBitmap>?, cerrarSugerencia: (Sugerencia, String) -> Unit) {
     val estado = LocalEstado.current
     val cero = Vidriera.enCero(t)
     if (!cero) ideaPrincipal(t, ocultas, ocultar)?.let { TarjetaTincho(it, paleta, Modifier.subir(28.dp).padding(horizontal = 16.dp)) }
@@ -156,6 +177,7 @@ private fun Contenido(t: Tablero, periodo: String, masViejo: Instant?, paleta: P
             AccionesInicio(t, paleta)
         }
         ParaHacerHoy(t, masViejo, paleta, cero)
+        sugerencia?.let { (s, imagen) -> TarjetaSugerencia(s, imagen, paleta) { hasta -> cerrarSugerencia(s, hasta) } }
         DeUnVistazo(t, periodo, paleta, editarMeta)
         if (t.ultimosPedidos.isNotEmpty()) UltimosPedidos(t, paleta)
         if (t.masVendidos.isNotEmpty()) LoMasVendido(t)
