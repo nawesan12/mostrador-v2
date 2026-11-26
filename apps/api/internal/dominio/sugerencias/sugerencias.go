@@ -189,9 +189,12 @@ func Cerrar(ctx context.Context, pool tx, tiendaID, id, hasta string, ahora time
 	default:
 		return ErrInvalido
 	}
+	// Un «Ya la uso» no se degrada: un «30d» que llega después (otra pestaña, otro teléfono, la tarjeta
+	// todavía en pantalla) no lo pisa. Es el retiro del art. 27; sólo lo deshace prender el interruptor.
 	return pool.EnTienda(ctx, tiendaID, func(t pgx.Tx) error {
 		_, err := t.Exec(ctx, `INSERT INTO sugerencias_cerradas (tienda_id, marca, hasta) VALUES ($1, $2, $3)
-			ON CONFLICT (tienda_id, marca) DO UPDATE SET hasta = EXCLUDED.hasta, creada_en = now()`, tiendaID, s.Marca, h)
+			ON CONFLICT (tienda_id, marca) DO UPDATE SET hasta = EXCLUDED.hasta, creada_en = now()
+			WHERE sugerencias_cerradas.hasta IS NOT NULL`, tiendaID, s.Marca, h)
 		return err
 	})
 }

@@ -127,6 +127,14 @@ func TestSugerenciaDePuntaAPunta(t *testing.T) {
 	if ver() != nil {
 		t.Fatal("«Ya la uso» volvió")
 	}
+	// Un «30d» que llega después (otra pestaña, otro teléfono) no lo degrada.
+	if w := pedir("POST", "/v1/panel/sugerencia/tlw-caigo/cerrar", `{"hasta":"30d"}`); w.Code != 204 {
+		t.Fatalf("30d después de siempre: %d", w.Code)
+	}
+	ahora = ahora.Add(31 * 24 * time.Hour)
+	if ver() != nil {
+		t.Fatal("un «30d» posterior pisó el «Ya la uso»")
+	}
 	sql(`DELETE FROM sugerencias_cerradas WHERE tienda_id = $1`, id)
 
 	// Errores de cierre.
