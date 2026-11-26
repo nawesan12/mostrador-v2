@@ -184,9 +184,10 @@
 	.sug-x:hover {
 		background: var(--chip);
 	}
+	/* El menú abre hacia arriba: abajo están la barra de pestañas y Tincho. */
 	.menu {
 		position: absolute;
-		top: 46px;
+		bottom: calc(100% - 6px);
 		right: 8px;
 		z-index: 5;
 		min-width: 220px;
@@ -237,8 +238,10 @@
 			bottom: 12px;
 			right: 8px;
 		}
+		.sug {
+			align-self: start;
+		}
 		.menu {
-			top: auto;
 			bottom: 56px;
 		}
 	}
