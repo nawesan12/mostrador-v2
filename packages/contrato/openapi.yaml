@@ -561,6 +561,77 @@ paths:
       responses:
         '204': { description: Oculto }
         '401': { $ref: '#/components/responses/Problema' }
+  /v1/panel/sugerencia:
+    get:
+      operationId: sugerencia
+      summary: >-
+        La sugerencia de la casa del Inicio (otra app de Grupo Vimo según el rubro), o null. Siempre 200;
+        null para quien no es dueña ni administración, y con SUGERENCIAS_ACTIVAS=false.
+      responses:
+        '200':
+          description: La sugerencia o null
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sugerencia]
+                properties:
+                  sugerencia:
+                    oneOf:
+                      - $ref: '#/components/schemas/Sugerencia'
+                      - type: 'null'
+        '401': { $ref: '#/components/responses/Problema' }
+  /v1/panel/sugerencia/{id}/cerrar:
+    post:
+      operationId: cerrarSugerencia
+      summary: «Ocultar por 30 días» (30d) o «Ya la uso» (siempre).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [hasta]
+              properties:
+                hasta: { type: string, enum: ['30d', siempre] }
+      responses:
+        '204': { description: Cerrada }
+        '400': { $ref: '#/components/responses/Problema' }
+        '404': { $ref: '#/components/responses/Problema' }
+  /v1/panel/sugerencia/{id}/clic:
+    post:
+      operationId: clicSugerencia
+      summary: Suma un clic al contador del día (sin tienda ni persona).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { description: Sumado }
+        '404': { $ref: '#/components/responses/Problema' }
+  /v1/panel/sugerencias/ajuste:
+    get:
+      operationId: ajusteSugerencias
+      summary: El interruptor «Sugerencias» de Ajustes.
+      responses:
+        '200':
+          description: Si están prendidas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AjusteSugerencias' }
+    put:
+      operationId: fijarAjusteSugerencias
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AjusteSugerencias' }
+      responses:
+        '200':
+          description: Guardado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AjusteSugerencias' }
   /v1/panel/carritos/recordar:
     post:
       operationId: recordarCarritos
@@ -4946,6 +5017,25 @@ components:
       type: string
       description: De qué se trata (el filtro «Tipo» de Actividad).
       enum: [producto, pedido, venta, promocion, cobros, negocio, envios, dominio, integracion, personas, plan, datos, sesion, mitienda, soporte, otro]
+    Sugerencia:
+      type: object
+      description: Una sugerencia de la casa (apps/api/internal/dominio/sugerencias). Imagen y banner son absolutas.
+      required: [id, marca, sello, titulo, cta, url, imagen, banner, color]
+      properties:
+        id: { type: string }
+        marca: { type: string, enum: [tulocalweb, tengolibre, caigo] }
+        sello: { type: string }
+        titulo: { type: string }
+        cta: { type: string }
+        url: { type: string }
+        imagen: { type: string }
+        banner: { type: string }
+        color: { type: string }
+    AjusteSugerencias:
+      type: object
+      required: [activas]
+      properties:
+        activas: { type: boolean }
     ParaHacer:
       type: object
       required: [grupos]

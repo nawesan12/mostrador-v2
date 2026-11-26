@@ -28,6 +28,7 @@ export type ResumenPanel = components['schemas']['ResumenPanel'];
 export type Notificacion = components['schemas']['Notificacion'];
 export type PaginaNotificaciones = components['schemas']['PaginaNotificaciones'];
 export type Tablero = components['schemas']['Tablero'];
+export type Sugerencia = components['schemas']['Sugerencia'];
 export type Periodo = Tablero['periodo'];
 export type ContextoHornero = components['schemas']['ContextoHornero'];
 /** Lo que responde Tincho con IA (la API Go, Claude Haiku). */
@@ -154,6 +155,14 @@ export interface Datos {
 	/** La meta de ventas del mes, en pesos (0 la saca). */
 	guardarMeta(objetivo: number): Promise<void>;
 	ocultarAviso(aviso: 'certificado'): Promise<void>;
+	/** La sugerencia de la casa del Inicio (otra app de Grupo Vimo), o null. En la demo, siempre null. */
+	sugerencia(): Promise<Sugerencia | null>;
+	/** «Ocultar por 30 días» o «Ya la uso». */
+	cerrarSugerencia(id: string, hasta: '30d' | 'siempre'): Promise<void>;
+	clicSugerencia(id: string): Promise<void>;
+	/** El interruptor «Sugerencias» de Ajustes. */
+	sugerenciasActivas(): Promise<boolean>;
+	fijarSugerenciasActivas(activas: boolean): Promise<void>;
 	/** Manda el recordatorio a los carritos abandonados; devuelve cuántos mensajes salieron. */
 	recordarCarritos(): Promise<number>;
 	/** Lo que Tincho sabe de la tienda para responder. */

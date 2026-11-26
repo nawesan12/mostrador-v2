@@ -4634,6 +4634,19 @@ export class DatosSandbox implements Datos {
 		await guardarCambio(this.db, this.sb.id, 'tablero', aviso, true);
 	}
 
+	// La demo no sugiere otras apps: la tienda de prueba no es de nadie.
+	async sugerencia() {
+		return null;
+	}
+	async cerrarSugerencia() {}
+	async clicSugerencia() {}
+	async sugerenciasActivas() {
+		return (await cambiosDe(this.db, this.sb.id, 'sugerencias')).get('activas') !== false;
+	}
+	async fijarSugerenciasActivas(activas: boolean) {
+		await guardarCambio(this.db, this.sb.id, 'sugerencias', 'activas', activas);
+	}
+
 	private async ideasHechas() {
 		const c = await cambiosDe(this.db, this.sb.id, 'hornero');
 		return IDEAS.filter((k) => c.get(k));

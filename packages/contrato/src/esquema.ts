@@ -670,6 +670,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/panel/sugerencia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La sugerencia de la casa del Inicio (otra app de Grupo Vimo según el rubro), o null. Siempre 200; null para quien no es dueña ni administración, y con SUGERENCIAS_ACTIVAS=false. */
+        get: operations["sugerencia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/panel/sugerencia/{id}/cerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** «Ocultar por 30 días» (30d) o «Ya la uso» (siempre). */
+        post: operations["cerrarSugerencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/panel/sugerencia/{id}/clic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suma un clic al contador del día (sin tienda ni persona). */
+        post: operations["clicSugerencia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/panel/sugerencias/ajuste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El interruptor «Sugerencias» de Ajustes. */
+        get: operations["ajusteSugerencias"];
+        put: operations["fijarAjusteSugerencias"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/panel/carritos/recordar": {
         parameters: {
             query?: never;
@@ -4697,6 +4765,22 @@ export interface components {
          * @enum {string}
          */
         CategoriaEvento: "producto" | "pedido" | "venta" | "promocion" | "cobros" | "negocio" | "envios" | "dominio" | "integracion" | "personas" | "plan" | "datos" | "sesion" | "mitienda" | "soporte" | "otro";
+        /** @description Una sugerencia de la casa (apps/api/internal/dominio/sugerencias). Imagen y banner son absolutas. */
+        Sugerencia: {
+            id: string;
+            /** @enum {string} */
+            marca: "tulocalweb" | "tengolibre" | "caigo";
+            sello: string;
+            titulo: string;
+            cta: string;
+            url: string;
+            imagen: string;
+            banner: string;
+            color: string;
+        };
+        AjusteSugerencias: {
+            activas: boolean;
+        };
         ParaHacer: {
             grupos: {
                 /** @enum {string} */
@@ -7956,6 +8040,123 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Problema"];
+        };
+    };
+    sugerencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description La sugerencia o null */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sugerencia: components["schemas"]["Sugerencia"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["Problema"];
+        };
+    };
+    cerrarSugerencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    hasta: "30d" | "siempre";
+                };
+            };
+        };
+        responses: {
+            /** @description Cerrada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["Problema"];
+            404: components["responses"]["Problema"];
+        };
+    };
+    clicSugerencia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sumado */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components["responses"]["Problema"];
+        };
+    };
+    ajusteSugerencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Si están prendidas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjusteSugerencias"];
+                };
+            };
+        };
+    };
+    fijarAjusteSugerencias: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjusteSugerencias"];
+            };
+        };
+        responses: {
+            /** @description Guardado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjusteSugerencias"];
+                };
+            };
         };
     };
     recordarCarritos: {

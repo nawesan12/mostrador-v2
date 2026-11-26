@@ -9,6 +9,7 @@
 	import { cara, unsplash } from '#lib/landing/formato.ts';
 	import InstalarApp from '#lib/panel/InstalarApp.svelte';
 	import MetaMes from '#lib/panel/MetaMes.svelte';
+	import TarjetaSugerencia from '#lib/panel/TarjetaSugerencia.svelte';
 	import { anim } from '#lib/panel/anim.ts';
 	import { compartirTienda } from '#lib/panel/compartir.ts';
 	import {
@@ -718,6 +719,9 @@
 
 		{@render paraHacer(false)}
 	{/if}
+
+	<!-- Sugerencia de la casa: debajo de las acciones y de «Para hacer»; sólo en el Inicio. -->
+	<TarjetaSugerencia />
 
 	{#if !mide}
 		<div class="tarjeta col">

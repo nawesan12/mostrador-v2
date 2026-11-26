@@ -65,6 +65,16 @@
 		return r;
 	}
 
+	// ---- Sugerencias de la casa (el Inicio) ----
+	async function cambiarSugerencias(activas: boolean) {
+		if (!(await pedir('/panel/sugerencia', 'PUT', { activas }))) return invalidateAll();
+		ui.toast({
+			k: 'ok',
+			title: activas ? 'Sugerencias prendidas' : 'Sugerencias apagadas',
+			desc: activas ? 'Te pueden aparecer en el Inicio' : 'No te vamos a mostrar ninguna'
+		});
+	}
+
 	// ---- Negocio ----
 	const CAMPOS = [
 		['nombre', 'Nombre de fantasía'],
@@ -533,6 +543,21 @@
 							<a href={resolve('/panel/[seccion]', { seccion: 'notificaciones' })}>Notificaciones</a
 							>.
 						</p>
+					{/if}
+					{#if data.sugerencias !== null}
+						<div class="opcion">
+							<span class="o-txt"
+								><span class="o-t">Sugerencias</span><span class="o-d"
+									>Otras apps de Grupo Vimo que te pueden servir, según tu rubro. Para eso no sale
+									ningún dato tuyo.</span
+								></span
+							>
+							<Interruptor
+								checked={data.sugerencias}
+								label="Sugerencias"
+								onchange={(v) => void cambiarSugerencias(v)}
+							/>
+						</div>
 					{/if}
 					{#each demo ? AVISOS : [] as [k, t, d] (k)}
 						<div class="opcion">

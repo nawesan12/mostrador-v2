@@ -11,6 +11,7 @@ import {
 import { consultaDe } from '#lib/panel/actividad.ts';
 import type { Beneficio } from '#lib/panel/planes.ts';
 import type {
+	Sugerencia,
 	CambioDireccion,
 	DisponibilidadDireccion,
 	AjustesTurnos,
@@ -216,6 +217,21 @@ export class DatosApi implements Datos {
 	}
 	ocultarAviso(aviso: 'certificado') {
 		return this.pedir<void>(`/v1/panel/avisos/${aviso}/ocultar`, 'POST', {});
+	}
+	async sugerencia() {
+		return (await this.pedir<{ sugerencia: Sugerencia | null }>('/v1/panel/sugerencia')).sugerencia;
+	}
+	async cerrarSugerencia(id: string, hasta: '30d' | 'siempre') {
+		await this.intentar(`/v1/panel/sugerencia/${encodeURIComponent(id)}/cerrar`, 'POST', { hasta });
+	}
+	async clicSugerencia(id: string) {
+		await this.intentar(`/v1/panel/sugerencia/${encodeURIComponent(id)}/clic`, 'POST');
+	}
+	async sugerenciasActivas() {
+		return (await this.pedir<{ activas: boolean }>('/v1/panel/sugerencias/ajuste')).activas;
+	}
+	async fijarSugerenciasActivas(activas: boolean) {
+		await this.pedir('/v1/panel/sugerencias/ajuste', 'PUT', { activas });
 	}
 	async recordarCarritos() {
 		return (await this.pedir<{ enviados: number }>('/v1/panel/carritos/recordar', 'POST', {}))
