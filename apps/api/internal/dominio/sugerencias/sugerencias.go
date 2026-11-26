@@ -46,11 +46,14 @@ var Dominios = []string{"tulocalweb.com.ar", "tengolibre.com.ar", "caigo.com.ar"
 // Catalogo de esta app. Imagen y Banner son caminos de la web: Servicio les pone el sitio adelante.
 // Las imágenes llevan la versión en el nombre (se cachean un año): si cambia la foto, cambia el nombre.
 var Catalogo = []Sugerencia{{
-	ID:     "tlw-caigo",
-	Marca:  "caigo",
-	Sello:  "De Grupo Vimo",
-	Titulo: "Publicá tus eventos en Caigo",
-	CTA:    "Publicar mi lugar",
+	ID:    "tlw-caigo",
+	Marca: "caigo",
+	Sello: "De Grupo Vimo",
+	// En una leída: qué gana el local (gente nueva), con qué (sus eventos) y dónde (Caigo). El título
+	// entra en 32 caracteres (la anatomía del plan) y el CTA sigue la misma idea. Espacio duro en
+	// «tus eventos» para que, si corta, no quede una viuda.
+	Titulo: "Sumá gente nueva con tus\u00a0eventos",
+	CTA:    "Publicalos en Caigo",
 	URL:    "https://lugares.caigo.com.ar/?utm_source=tulocalweb&utm_medium=sugerencia&utm_content=tlw-caigo",
 	Imagen: "/sugerencias/caigo-lugares-mini-v1.jpg",
 	Banner: "/sugerencias/caigo-lugares-banner-v1.jpg",
