@@ -66,8 +66,14 @@
 	}
 
 	// ---- Sugerencias de la casa (el Inicio) ----
+	// La llave muestra siempre lo guardado: si el PUT falla, vuelve a donde estaba (es el retiro del
+	// art. 27, no puede decir «apagadas» si siguen prendidas). Igual que Cuenta.swift y Cuenta.kt.
+	let sugerencias = $derived(data.sugerencias ?? false);
 	async function cambiarSugerencias(activas: boolean) {
-		if (!(await pedir('/panel/sugerencia', 'PUT', { activas }))) return invalidateAll();
+		if (!(await pedir('/panel/sugerencia', 'PUT', { activas }))) {
+			sugerencias = !activas;
+			return;
+		}
 		ui.toast({
 			k: 'ok',
 			title: activas ? 'Sugerencias prendidas' : 'Sugerencias apagadas',
@@ -546,7 +552,7 @@
 								></span
 							>
 							<Interruptor
-								checked={data.sugerencias}
+								bind:checked={sugerencias}
 								label="Sugerencias"
 								onchange={(v) => void cambiarSugerencias(v)}
 							/>
