@@ -48,3 +48,5 @@ jobs:
           name: despliegue
           path: salida
           retention-days: 3
+          # Sin esto se pierde build/server/entries/endpoints/.well-known (assetlinks y AASA daban 500).
+          include-hidden-files: true
